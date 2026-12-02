@@ -1,0 +1,25 @@
+# ==== Java / Maven 构建产物（不提交）====
+target/
+*.class
+*.jar
+.mvn/wrapper/maven-wrapper.jar
+
+# ==== Python ====
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ==== Node ====
+node_modules/
+dist/
+build/
+
+# ==== IDE / OS ====
+.idea/
+.vscode/
+.zcode/
+.DS_Store
+Thumbs.db
+
+# 注意：skill/data/ 为反编译样本，按需保留提交，不在此忽略
