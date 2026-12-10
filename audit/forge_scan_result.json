@@ -2,7 +2,7 @@
   "repo": "D:\\develop\\git\\WebAgentHomework\\Reverse-Learning-Auxiliary-Agent",
   "stats": {
     "py_files": 4,
-    "java_files": 42,
+    "java_files": 44,
     "doc_files": 48
   },
   "counts": {
@@ -124,8 +124,8 @@
       "check": "example-placeholder-in-deliverable",
       "severity": "P1",
       "file": "review/finding_log.md",
-      "line": 30,
-      "message": "交付物中残留 5 处 EXAMPLE 占位（首行 30），课程明确禁止",
+      "line": 36,
+      "message": "交付物中残留 5 处 EXAMPLE 占位（首行 36），课程明确禁止",
       "evidence": "| EXAMPLE 1 | 2026-04-02 | 人工抽查 | teach03 函数解释 | 引用行号超出片段范围 | 中 | Stage4 行号切分 off-by-one | 修复切分逻辑 | R07 | EXAMPLE fixed |"
     },
     {

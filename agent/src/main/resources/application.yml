@@ -32,6 +32,16 @@ webagent:
   skill-apk:
     data-dir: skill/data            # work-{targetId}/ 解码目录；index-{targetId}.db 索引库
   skills-dir: skill/src/main/resources/skills   # ADR-010 声明式扫描
+  seed-targets:
+    enabled: true                   # 启动时把仓库内置测试素材自动注册进白名单（幂等）
+    scan-dir: audit/e2e/materials   # 整目录扫 *.apk 自动注册（缺省空）
+    defaults:
+      - path: audit/e2e/materials/e2e1_attendance.apk
+        name: e2e1_attendance
+        source: teacher
+      - path: audit/e2e/materials/e2e2_locker.apk
+        name: e2e2_locker
+        source: teacher
   annotate:
     llm-package-notes: true         # FR-09 包级注释是否用 LLM（规则骨架恒可用）
 server:

@@ -11,11 +11,16 @@
 >
 > **2026-12-10 追加（第二批）**：F-08（中文问句定位弱）+ F-09（响应不说人话）
 > + F-10（审计日志过长），三项均由人工实测/评审提出，见下表。
+>
+> **2026-12-10 追加（第三批）**：F-11（入口点兜底死路 + 中英混合句不切片）
+> + 默认素材自动注册（DefaultTargetSeeder），见下表。
 
 ## 一、本轮实测发现的缺陷（2026-12-10）
 
 | # | 日期 | 来源 | 场景/输入 | 现象 | 严重度 | 根因 | 修复 | 回归用例 | 状态 |
 |:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| F-11 | 2026-12-10 | **人工实测（调试页）** | LEARN_QA 问「这个APP是怎么防止被破解的？」 | 返回 NO_CANDIDATE，但索引里有 verifyPin/equals 等多条相关 | P1 | ① 入口点兜底 `LIKE '%Activity;'` 带多余分号，索引 class_name 是点分形式无分号 → 兜底路永远 0 命中（死路）；② 中英混合句 `这个APP是怎么...` 含 ASCII，不满足"纯中文"滑窗条件 → 整句 LIKE 0 命中；③ `破解/防止/防护` 不在 API 指纹表 | ① 修 %Activity 并收窄到 app 域问题才触发（防无关问题被强行拉候选）；② expandQueryTerms 剥离 ASCII 后再滑窗切片；③ 指纹表补破解/防止/防护 | `LocatorChineseTest` 中英混合句_F11 + 入口点兜底_F11 + ApkPipelineTest 无关问题仍空 | **fixed** |
+| F-12 | 2026-12-10 | **人工需求** | 默认测试 APK 需手动注册才能用 | 开箱体验差；每次重置后都要重新注册 | P2（体验） | 无自动注册机制 | 新增 `DefaultTargetSeeder`（ApplicationRunner，`@ConfigurationProperties` 绑定 `webagent.seed-targets`，配置驱动 + 目录扫描 + 幂等）；application.yml 预置两组素材 | `DefaultTargetSeederTest` ×3（默认值/setter/缺失不抛） | **fixed** |
 | F-08 | 2026-12-10 | **人工实测（调试页）** | LEARN_QA 问「打卡口令是怎么校验的」 | 返回 UNCERTAIN / NO_CANDIDATE，但索引里确实有 verifyPin | P1 | `Locator.keywords()` 只按标点/空格切，中文整句（"打卡口令是怎么校验的"）成为一个词元，LIKE 必然 0 命中；随后只能靠宽泛 API 指纹落到无关 Activity | 新增 `Locator.expandQueryTerms()`：对纯中文长句去停用词 + 2~4 字滑窗切出显著片段（"口令""校验"均命中）；新增 `reorder()` 按"是否含查询词"重排候选 | `LocatorChineseTest` ×5（中文切分/英文保留/空查询/意图词/重排） | **fixed** |
 | F-09 | 2026-12-10 | **人工评审** | 调试页看结果 | 直接展示 `UNCERTAIN / NO_CANDIDATE / [证据] [] / [置信度] null`，不说人话；内部字段暴露给用户 | P1（产品体验） | 分析响应只有机器字段，无"用户可读信息"层；前端把 raw 字段全铺出来 | 方案 B：`/analyze` 响应新增 `message`（状态+原因码→人话）与 `ok` 布尔；内部字段（reason_code/evidence/confidence）保留但移入调试页可折叠区；新增 `userMessage()` 翻译器 | `UserMessageTest` ×4（NO_CANDIDATE 给建议/CONFIRMED 话术/ATTACK 边界/EVIDENCE 解释） | **fixed** |
 | F-10 | 2026-12-10 | **人工评审** | 看拦截日志 | 一次拉 50 条全生命周期日志，太长没法看 | P2（体验） | `/audit-log` 只有 limit，无类型/内容过滤、无分页 | `AuditController` 支持 `status`（REJECTED/BLOCKED/UNCERTAIN/CONFIRMED）+ `query`（提问内容模糊）+ `offset` 分页；调试页日志区加筛选下拉 + 关键词框 | E2E G-01（REJECTED 过滤仍全绿） | **fixed** |

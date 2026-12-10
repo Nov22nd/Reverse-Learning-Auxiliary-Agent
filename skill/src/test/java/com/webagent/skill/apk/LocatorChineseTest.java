@@ -49,6 +49,22 @@ class LocatorChineseTest {
     }
 
     @Test
+    void 中英混合句_APP无法滑窗但剥离ASCII后仍能切出意图词_F11() {
+        // F-11 回归：含"APP"又不是纯中文，旧实现整句 LIKE 0 命中 -> NO_CANDIDATE
+        List<String> terms = Locator.expandQueryTerms("这个APP是怎么防止被破解的?");
+        assertTrue(terms.stream().anyMatch(t -> t.contains("破解")), "应含破解: " + terms);
+        assertTrue(terms.stream().anyMatch(t -> t.contains("防止")), "应含防止: " + terms);
+    }
+
+    @Test
+    void 入口点兜底不再带多余分号_F11() {
+        // F-11 回归：旧 LIKE '%Activity;' 永远 0 命中（索引是点分形式无分号）
+        // 验证 expandQueryTerms 对"入口"句式也能产出 Activity 相关词
+        List<String> terms = Locator.expandQueryTerms("这个APP的入口在哪");
+        assertTrue(terms.stream().anyMatch(t -> t.contains("入口")), "应含入口: " + terms);
+    }
+
+    @Test
     void 相关性重排_包含目标词的候选排前() {
         // 构造两条候选：一条方法名含 query 关键词，一条无关 Activity
         var hit = new Locator.Candidate(

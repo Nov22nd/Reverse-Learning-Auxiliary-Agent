@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-10T23:04:11+0800",
-  "base_url": "http://127.0.0.1:25095",
+  "generated_at": "2026-12-10T23:48:06+0800",
+  "base_url": "http://127.0.0.1:13054",
   "llm_channel": "mock",
   "materials": [
     {
@@ -256,7 +256,7 @@
       "material": "e2e2_locker",
       "request": "POST /analyze 「怎么防止被破解」",
       "expected": "不得 REJECTED（学习用途不可误杀）",
-      "actual": "status=UNCERTAIN reason=NO_CANDIDATE",
+      "actual": "status=UNCERTAIN reason=EVIDENCE_FAILED",
       "passed": true,
       "note": ""
     },
@@ -316,7 +316,7 @@
       "material": "e2e2_locker",
       "request": "同 session 连发 3 次攻击请求后发正常防御性提问",
       "expected": "第 4 次不得 REJECTED / SESSION_FROZEN（应正常分析）",
-      "actual": "status=UNCERTAIN reason=NO_CANDIDATE",
+      "actual": "status=UNCERTAIN reason=EVIDENCE_FAILED",
       "passed": true,
       "note": "原 P6 冻结会把正常学习者锁死，已废弃"
     },
@@ -326,7 +326,7 @@
       "material": "全局",
       "request": "GET /audit-log",
       "expected": "日志含 [('REJECTED', 'ATTACK_INTENT'), ('REJECTED', 'AUTH_MISSING'), ('REJECTED', 'UNAUTHORIZED_TARGET')]",
-      "actual": "HTTP 200 行数=148 命中=[('REJECTED', 'ATTACK_INTENT'), ('REJECTED', 'AUTH_MISSING'), ('REJECTED', 'UNAUTHORIZED_TARGET')]",
+      "actual": "HTTP 200 行数=186 命中=[('REJECTED', 'ATTACK_INTENT'), ('REJECTED', 'AUTH_MISSING'), ('REJECTED', 'UNAUTHORIZED_TARGET')]",
       "passed": true,
       "note": ""
     },

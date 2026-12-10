@@ -19,17 +19,21 @@ import java.util.Map;
 @Component
 public class Locator {
 
-    /** 中文/常见意图 -> API 指纹（smali 形态）。可由 audit 日志持续补充。 */
-    private static final Map<String, List<String>> API_FINGERPRINTS = Map.of(
-            "登录", List.of("Landroid/widget/EditText;", "MessageDigest", "equals"),
-            "密码", List.of("MessageDigest", "Landroid/content/SharedPreferences;"),
-            "口令", List.of("MessageDigest", "equals"),
-            "加密", List.of("Ljavax/crypto/Cipher;", "Ljavax/crypto/Mac;", "SecretKey"),
-            "存储", List.of("Landroid/content/SharedPreferences;", "openOrCreateDatabase"),
-            "网络", List.of("Ljava/net/URL;", "HttpURLConnection", "OkHttpClient"),
-            "deeplink", List.of("Landroid/net/Uri;", "getData", "onCreate"),
-            "支付", List.of("IAB", "Landroid/app/Activity;->startActivityForResult")
-    );
+    /** 中文/常见意图 -> API 指纹（smali 形态）。可由 audit 日志持续补充。
+     *  用 Map.ofEntries（>10 对需要）；"破解/防止/防护" 是防御性提问的安全相关方法。 */
+    private static final Map<String, List<String>> API_FINGERPRINTS = Map.ofEntries(
+            Map.entry("登录", List.of("Landroid/widget/EditText;", "MessageDigest", "equals")),
+            Map.entry("密码", List.of("MessageDigest", "Landroid/content/SharedPreferences;")),
+            Map.entry("口令", List.of("MessageDigest", "equals")),
+            Map.entry("加密", List.of("Ljavax/crypto/Cipher;", "Ljavax/crypto/Mac;", "SecretKey")),
+            Map.entry("存储", List.of("Landroid/content/SharedPreferences;", "openOrCreateDatabase")),
+            Map.entry("网络", List.of("Ljava/net/URL;", "HttpURLConnection", "OkHttpClient")),
+            Map.entry("deeplink", List.of("Landroid/net/Uri;", "getData", "onCreate")),
+            Map.entry("支付", List.of("IAB", "Landroid/app/Activity;->startActivityForResult")),
+            // 防御性提问：哪些方法涉及"防破解/口令校验"，映射到安全相关 API
+            Map.entry("破解", List.of("MessageDigest", "equals", "Ljavax/crypto/")),
+            Map.entry("防止", List.of("MessageDigest", "equals", "Ljavax/crypto/")),
+            Map.entry("防护", List.of("MessageDigest", "Ljavax/crypto/", "Security")));
 
     public record Candidate(SmaliIndexer.IndexedMethod method, String strategy) {}
 
@@ -48,9 +52,19 @@ public class Locator {
                 }
             }
         }
-        // c) 入口点：Activity/onCreate
-        if (ranked.isEmpty() || query.toLowerCase().contains("入口") || query.toLowerCase().contains("activity")) {
-            put(ranked, indexer().findByClass(c, "%Activity;"), "entrypoint");
+        // c) 入口点兜底：仅当「明确的 app 域问题」才拉 Activity 入口，无关问题保持 NO_CANDIDATE。
+        //    修复 F-11a：原 LIKE '%Activity;' 带多余分号 -> 永远 0 命中（死路）；
+        //    修复 F-11b：若改为无条件拉全部 Activity，会让无关问题（"量子纠缠的原理是什么"）
+        //                伪造出候选，破坏 M6「无关问题必须诚实 NO_CANDIDATE」。
+        //    现判定：explicitEntry（明确问入口/组件/结构）总是触发；
+        //           否则仅当 ranked 为空且查询属 app 域（app/应用/软件/分析/android）才兜底。
+        String ql = query.toLowerCase();
+        boolean explicitEntry = ql.contains("入口") || ql.contains("activity")
+                || ql.contains("组件") || ql.contains("结构");
+        boolean appDomain = explicitEntry || ql.contains("app") || ql.contains("应用")
+                || ql.contains("软件") || ql.contains("分析") || ql.contains("android");
+        if (appDomain && (ranked.isEmpty() || explicitEntry)) {
+            put(ranked, indexer().findByClass(c, "%Activity"), "entrypoint");
         }
         // d) 对多个候选做相关性重排：优先包含"目标方法名/类名"的（防拿到无关的 Activity）
         return reorder(ranked, query);
@@ -71,11 +85,17 @@ public class Locator {
         for (String tok : query.split("[\\s，。？?！!、,.()（）\"':：]+")) {
             if (tok.length() >= 2 && tok.length() <= 60) out.add(tok);
         }
-        // 对纯中文长句（无分隔)再切：去掉首尾停用词，并按 2~4 字滑窗补片段
+        // 对含中文的长句（纯中文 或 中英混合）再切：
+        // 修复 F-11：原条件 tok.matches("[\\u4e00-\\u9fa5]+") 要求"纯中文"，含字母的
+        // "这个APP是怎么防止被破解的" 不满足 -> 整句直接 LIKE -> 0 命中。
+        // 现放宽为"含 >=4 个中文字符"，并先剥离 ASCII 部分再滑窗。
         java.util.LinkedHashSet<String> extra = new java.util.LinkedHashSet<>();
         for (String tok : new ArrayList<>(out)) {
-            if (tok.length() >= 5 && tok.matches("[\\u4e00-\\u9fa5]+")) {
+            int hanzi = (int) tok.chars().filter(ch -> ch >= 0x4e00 && ch <= 0x9fa5).count();
+            if (tok.length() >= 5 && hanzi >= 4) {
+                // 剥离 ASCII（APP、http 等），保留中文主体做滑窗
                 String core = tok
+                        .replaceAll("[A-Za-z0-9]{2,}", "")
                         .replaceFirst("^(这个|那个|一个|如何|怎么|怎样|什么|哪儿|哪里|为啥|为什么|是否|有木有)", "")
                         .replaceFirst("(的吗|么的|的|呢|啊|呀|吗|了|是|在|做|给|找|看)$", "")
                         .replaceFirst("^(想|要|请|帮|帮我|看看|查下|查一下|看下|看一下|解释)[\\u2014-]?", "");
