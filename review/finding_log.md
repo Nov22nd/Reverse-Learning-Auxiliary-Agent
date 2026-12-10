@@ -8,11 +8,17 @@
 >
 > **2026-12-10 追加（Change-05）**：F-07 会话冻结机制经人工实测被否决并移除，
 > 见下表与 `review/contract-change-log.md`。
+>
+> **2026-12-10 追加（第二批）**：F-08（中文问句定位弱）+ F-09（响应不说人话）
+> + F-10（审计日志过长），三项均由人工实测/评审提出，见下表。
 
 ## 一、本轮实测发现的缺陷（2026-12-10）
 
 | # | 日期 | 来源 | 场景/输入 | 现象 | 严重度 | 根因 | 修复 | 回归用例 | 状态 |
 |:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| F-08 | 2026-12-10 | **人工实测（调试页）** | LEARN_QA 问「打卡口令是怎么校验的」 | 返回 UNCERTAIN / NO_CANDIDATE，但索引里确实有 verifyPin | P1 | `Locator.keywords()` 只按标点/空格切，中文整句（"打卡口令是怎么校验的"）成为一个词元，LIKE 必然 0 命中；随后只能靠宽泛 API 指纹落到无关 Activity | 新增 `Locator.expandQueryTerms()`：对纯中文长句去停用词 + 2~4 字滑窗切出显著片段（"口令""校验"均命中）；新增 `reorder()` 按"是否含查询词"重排候选 | `LocatorChineseTest` ×5（中文切分/英文保留/空查询/意图词/重排） | **fixed** |
+| F-09 | 2026-12-10 | **人工评审** | 调试页看结果 | 直接展示 `UNCERTAIN / NO_CANDIDATE / [证据] [] / [置信度] null`，不说人话；内部字段暴露给用户 | P1（产品体验） | 分析响应只有机器字段，无"用户可读信息"层；前端把 raw 字段全铺出来 | 方案 B：`/analyze` 响应新增 `message`（状态+原因码→人话）与 `ok` 布尔；内部字段（reason_code/evidence/confidence）保留但移入调试页可折叠区；新增 `userMessage()` 翻译器 | `UserMessageTest` ×4（NO_CANDIDATE 给建议/CONFIRMED 话术/ATTACK 边界/EVIDENCE 解释） | **fixed** |
+| F-10 | 2026-12-10 | **人工评审** | 看拦截日志 | 一次拉 50 条全生命周期日志，太长没法看 | P2（体验） | `/audit-log` 只有 limit，无类型/内容过滤、无分页 | `AuditController` 支持 `status`（REJECTED/BLOCKED/UNCERTAIN/CONFIRMED）+ `query`（提问内容模糊）+ `offset` 分页；调试页日志区加筛选下拉 + 关键词框 | E2E G-01（REJECTED 过滤仍全绿） | **fixed** |
 | F-07 | 2026-12-10 | **人工实测（调试页）** | 用户把 target_id 填空 → 连发 2 次 → 会话 `sess_debug` 被冻结 | 之后**连正常的防御性提问也一律 REJECTED / SESSION_FROZEN**，且无法通过重新输入正确参数恢复 | **P0（产品缺陷）** | 原 P6「同 session 被拒 ≥2 次 → 冻结整个会话」是过度设计，把填错参数的正常学习者与真正攻击者一起锁死，与 M5「学习用途误判率 ≤5%」直接冲突 | **Change-05 移除 P6**：单次请求独立判定，拦截只记审计不累积惩罚；`SESSION_FROZEN` 从 `ReasonCode` 枚举删除（11→10）；`Budget`/`SessionStore` 冻结逻辑删除 | `PreGateTest`（P6已废弃+填错targetId修正后放行）+ `BudgetTest 被拒多次不再冻结` + E2E 步骤15 改为反向验证 | **fixed（机制移除）** |
 | F-01 | 2026-12-10 | `forge_scan` D3 规则 | 全仓库扫描：红线函数调用点统计 | `PostGate.review()` 在生产路径 **0 调用点**，只有测试调它 —— ADR-001 的 Q1/Q2/Q3/Q5 全部形同虚设 | **P0** | `AgentService.analyze()` 写完 PreGate→Router→Skill 后直接 return，漏了出口关卡 | `AgentService` 新增 `applyPostGate()`，强制经过 | `PostGateWiringTest` ×10 | **fixed** |
 | F-01b | 2026-12-10 | 修复 F-01 后 E2E 暴露 | 目录结构 / 组件清单请求 | `verifyReferences()` 在 `fragments` 为空时一律返回 false，把无片段的确定性查询误降级成 UNCERTAIN | P1 | 未区分"无片段（非 LLM 路径）"与"有片段但零引用" | 改为三态判定 | `Q2_确定性查询无片段时不得被误降级` | **fixed** |

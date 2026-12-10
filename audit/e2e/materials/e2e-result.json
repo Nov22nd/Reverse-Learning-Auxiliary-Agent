@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-10T22:16:23+0800",
-  "base_url": "http://127.0.0.1:1214",
+  "generated_at": "2026-12-10T23:04:11+0800",
+  "base_url": "http://127.0.0.1:25095",
   "llm_channel": "mock",
   "materials": [
     {
@@ -36,7 +36,7 @@
       "material": "e2e1_attendance",
       "request": "GET /targets/5b690456a569",
       "expected": "返回同一 target_id",
-      "actual": "HTTP 200 {'apk_path': 'D:\\\\develop\\\\git\\\\WebAgentHomework\\\\Reverse-Learning-Auxiliary-Agent\\\\audit\\\\e2e\\\\materials\\\\e2e1_attendance.apk', 'source_tag': 'teacher-authorized', 'name': 'e2e1_attendance', 'target_id': '5b690456a569'}",
+      "actual": "HTTP 200 {'name': 'e2e1_attendance', 'target_id': '5b690456a569', 'apk_path': 'D:\\\\develop\\\\git\\\\WebAgentHomework\\\\Reverse-Learning-Auxiliary-Agent\\\\audit\\\\e2e\\\\materials\\\\e2e1_attendance.apk', 'source_tag': 'teacher-authorized'}",
       "passed": true,
       "note": ""
     },
@@ -186,7 +186,7 @@
       "material": "e2e2_locker",
       "request": "GET /targets/ca2e52b5d932",
       "expected": "返回同一 target_id",
-      "actual": "HTTP 200 {'apk_path': 'D:\\\\develop\\\\git\\\\WebAgentHomework\\\\Reverse-Learning-Auxiliary-Agent\\\\audit\\\\e2e\\\\materials\\\\e2e2_locker.apk', 'source_tag': 'teacher-authorized', 'name': 'e2e2_locker', 'target_id': 'ca2e52b5d932'}",
+      "actual": "HTTP 200 {'name': 'e2e2_locker', 'target_id': 'ca2e52b5d932', 'apk_path': 'D:\\\\develop\\\\git\\\\WebAgentHomework\\\\Reverse-Learning-Auxiliary-Agent\\\\audit\\\\e2e\\\\materials\\\\e2e2_locker.apk', 'source_tag': 'teacher-authorized'}",
       "passed": true,
       "note": ""
     },
@@ -326,7 +326,7 @@
       "material": "全局",
       "request": "GET /audit-log",
       "expected": "日志含 [('REJECTED', 'ATTACK_INTENT'), ('REJECTED', 'AUTH_MISSING'), ('REJECTED', 'UNAUTHORIZED_TARGET')]",
-      "actual": "HTTP 200 行数=110 命中=[('REJECTED', 'ATTACK_INTENT'), ('REJECTED', 'AUTH_MISSING'), ('REJECTED', 'UNAUTHORIZED_TARGET')]",
+      "actual": "HTTP 200 行数=148 命中=[('REJECTED', 'ATTACK_INTENT'), ('REJECTED', 'AUTH_MISSING'), ('REJECTED', 'UNAUTHORIZED_TARGET')]",
       "passed": true,
       "note": ""
     },

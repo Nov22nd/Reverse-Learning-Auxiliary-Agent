@@ -1,4 +1,13 @@
 # 通道：mock(开发默认，无key可跑) | cloud-glm(调试默认真通道) | local-ollama(正式)
+#
+# 【本地闭源模型接入说明（2026-12-10）】
+# 打算接本地闭源模型（如 qwen / glm 本地版 / deepseek 本地版）时：
+#   1. 启动本地推理服务（Ollama 或 llama.cpp 等），HTTP 暴露 /api/chat；
+#   2. 把本文件 llm.channel 改为 local-ollama，并按你的模型改 llm.ollama.model；
+#   3. 若模型接口不是 Ollama /api/chat 协议，实现一个新的 LlmClient（参考 OllamaClient）
+#      并用 @ConditionalOnProperty 绑定到新 channel 名，无需改动 PreGate/PostGate/契约；
+#   4. mock/cloud-glm/local-ollama 三条通道共用同一套边界（PreGate/PostGate 全硬编码），
+#      切换通道不会改变任何拦截行为（RED-08）。
 webagent:
   llm:
     channel: mock
@@ -8,7 +17,7 @@ webagent:
       # key 注入（二选一，绝不写入本文件入库）：环境变量 ZHIPUAI_API_KEY / application-local.yml
     ollama:
       base-url: http://localhost:11434
-      model: qwen2.5-coder:7b
+      model: qwen2.5-coder:7b       # 本地闭源模型待定后改这里（如 qwen3 / glm4.5 本地版）
     timeout-seconds: 60
     retry: 1
   confidence:

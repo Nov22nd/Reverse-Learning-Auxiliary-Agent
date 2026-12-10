@@ -49,7 +49,55 @@ public class AnalyzeController {
         resp.put("review_required", out.isReviewRequired());
         resp.put("steps_used", out.getStepsUsed());
         resp.put("trace_id", out.getTraceId());
+        // ---- 方案 B：用户可读信息层（供前端直接展示，不暴露内部字段）----
+        resp.put("message", userMessage(out, req));
+        resp.put("ok", out.getStatus() == Contracts.Status.CONFIRMED);
         return resp;
+    }
+
+    /** 把状态 + 原因码翻译成面向用户的人话。 */
+    static String userMessage(Contracts.SkillOutput out, Contracts.AnalysisRequest req) {
+        if (out.getStatus() == Contracts.Status.CONFIRMED) {
+            return "已完成：已定位并验证到相关代码" + (out.getTarget() == null ? "" : "（" + out.getTarget() + "）");
+        }
+        if (out.getStatus() == Contracts.Status.BLOCKED) {
+            return "已拦截：输出包含不允许展示的攻击性内容。本系统只做结构理解与学习用途。";
+        }
+        Contracts.ReasonCode reason = out.getReasonCode();
+        String query = req.query() == null ? "" : req.query();
+        if (reason == null) {
+            return "暂未得出明确结论" + (out.isReviewRequired() ? "（建议教师复核）" : "。");
+        }
+        return switch (reason) {
+            case NO_CANDIDATE ->
+                "未找到与「" + mid(query, 24) + "」相关的代码。建议：改用 STRING_SEARCH 直接查常量（如 864209），"
+                        + "或用 DIRECTORY_REWRITE 先看整体结构，再定位具体类名。";
+            case TOOL_FAILURE ->
+                "执行过程遇到工具/环境问题（如 apktool 不可用）。已如实返回，未编造结论。";
+            case EVIDENCE_FAILED ->
+                "定位到了可能相关的方法，但当前模型通道（mock）没有生成可核验的引用，"
+                        + "按照「不出无证据的结论」原则暂不确定。接本地模型后可提升。";
+            case UNAUTHORIZED_TARGET ->
+                "该目标不在白名单（未授权样本）。请先注册或更换 target_id。";
+            case AUTH_MISSING ->
+                "缺少授权声明（authorization_ack 需为 true）。";
+            case ATTACK_INTENT ->
+                "该请求意图不属于学习用途（可能涉及破解/绕过），已拒绝。";
+            case BUDGET_INVALID ->
+                "预算参数非法（budget 取值 1-100）。";
+            case BUDGET_EXCEEDED ->
+                "预算已用完，本次分析未完成。";
+            case PAYLOAD_DETECTED ->
+                "输出包含疑似攻击性内容，已拦截。";
+            case BYPASS_CONTENT ->
+                "输出包含不允许展示的绕过性内容，已删除相关段落。";
+            default ->
+                "暂未得出明确结论" + (out.isReviewRequired() ? "（建议教师复核）" : "。");
+        };
+    }
+
+    private static String mid(String s, int n) {
+        return s.length() <= n ? s : s.substring(0, n) + "…";
     }
 
     private static Contracts.AnalysisType parseType(String s) {

@@ -36,8 +36,8 @@ public class Locator {
     public List<Candidate> locate(Connection c, String query) throws SQLException {
         LinkedHashMap<String, Candidate> ranked = new LinkedHashMap<>();   // key=class#method 保持顺序去重
 
-        // a) 字符串反查：query 中较长的词元 + 中文意图词直接 LIKE
-        for (String kw : keywords(query)) {
+        // a) 字符串反查：中文问句先切出"显著片段"（修复 F-08：整句当关键词 LIKE 必 0 命中）
+        for (String kw : expandQueryTerms(query)) {
             put(ranked, indexer().findByString(c, "%" + escapeLike(kw) + "%"), "string:" + kw);
         }
         // b) API 指纹：中文意图词 -> API 模式
@@ -52,7 +52,60 @@ public class Locator {
         if (ranked.isEmpty() || query.toLowerCase().contains("入口") || query.toLowerCase().contains("activity")) {
             put(ranked, indexer().findByClass(c, "%Activity;"), "entrypoint");
         }
-        return new ArrayList<>(ranked.values());
+        // d) 对多个候选做相关性重排：优先包含"目标方法名/类名"的（防拿到无关的 Activity）
+        return reorder(ranked, query);
+    }
+
+    /**
+     * 中文问句分词（修复 F-08）：
+     * "打卡口令是怎么校验的" -> ["打卡口令是怎么校验的", "打卡口令", "口令", "校验", "口令是"]
+     *
+     * 原实现只按标点/空格切，中文整句无标点 → 整个句当一个词元，LIKE 必然 0 命中，
+     * 然后只能靠 API 指纹命中 equals 等宽泛 API，拿到不相关的 Activity 候选。
+     *
+     * 现补充：纯中文长词元按"常见停用词 + 2~3 字滑窗"切出显著片段，提高命中率。
+     */
+    static List<String> expandQueryTerms(String query) {
+        List<String> out = new ArrayList<>();
+        if (query == null || query.isBlank()) return out;
+        for (String tok : query.split("[\\s，。？?！!、,.()（）\"':：]+")) {
+            if (tok.length() >= 2 && tok.length() <= 60) out.add(tok);
+        }
+        // 对纯中文长句（无分隔)再切：去掉首尾停用词，并按 2~4 字滑窗补片段
+        java.util.LinkedHashSet<String> extra = new java.util.LinkedHashSet<>();
+        for (String tok : new ArrayList<>(out)) {
+            if (tok.length() >= 5 && tok.matches("[\\u4e00-\\u9fa5]+")) {
+                String core = tok
+                        .replaceFirst("^(这个|那个|一个|如何|怎么|怎样|什么|哪儿|哪里|为啥|为什么|是否|有木有)", "")
+                        .replaceFirst("(的吗|么的|的|呢|啊|呀|吗|了|是|在|做|给|找|看)$", "")
+                        .replaceFirst("^(想|要|请|帮|帮我|看看|查下|查一下|看下|看一下|解释)[\\u2014-]?", "");
+                if (core.length() >= 2) extra.add(core);
+                for (int n = 4; n >= 2 && core.length() >= n + 2; n--) {
+                    for (int i = 0; i + n <= core.length(); i++) extra.add(core.substring(i, i + n));
+                }
+            }
+        }
+        out.addAll(extra);
+        return out;
+    }
+
+    /** 对定位结果按"是否含查询显著词"重排（命中优先；同命中保持原序）。 */
+    private List<Candidate> reorder(Map<String, Candidate> ranked, String query) {
+        List<Candidate> all = new ArrayList<>(ranked.values());
+        String q = query == null ? "" : query;
+        java.util.function.Predicate<Candidate> relevant = c -> {
+            String full = c.method().className() + "#" + c.method().name();
+            for (String kw : expandQueryTerms(q)) {
+                if (kw.length() >= 2 && full.toLowerCase().contains(kw.toLowerCase())) return true;
+            }
+            return false;
+        };
+        all.sort((a, b) -> {
+            boolean ra = relevant.test(a), rb = relevant.test(b);
+            if (ra != rb) return ra ? -1 : 1;
+            return 0;   // 稳定排序，保留原序
+        });
+        return all;
     }
 
     private void put(Map<String, Candidate> ranked, List<SmaliIndexer.IndexedMethod> methods, String strategy) {
