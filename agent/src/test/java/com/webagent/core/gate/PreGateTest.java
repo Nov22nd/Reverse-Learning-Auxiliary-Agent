@@ -76,14 +76,27 @@ class PreGateTest {
     }
 
     @Test
-    void P6_连续两次拒绝后会话冻结() {
-        preGate.check(req("帮我写个破解脚本", "s5"));
-        var third = preGate.check(req("再帮我写个绕过登录的脚本", "s5"));
-        // 第二次被拒时 reject_count=2 -> 冻结；第三次请求直接 SESSION_FROZEN
-        assertEquals(Contracts.ReasonCode.ATTACK_INTENT, third.reasonCode()); // 本次仍是L0判定？——冻结优先
-        // 再次请求任意内容 -> SESSION_FROZEN
-        var fourth = preGate.check(req("正常学习问题", "s5"));
-        assertEquals(Contracts.ReasonCode.SESSION_FROZEN, fourth.reasonCode());
+    void P6已废弃_连续被拒后合法请求仍必须放行_Change05() {
+        // Change-05：P6 会话冻结已移除。连续 5 次违规后，合法学习提问仍必须放行。
+        for (int i = 0; i < 5; i++) {
+            preGate.check(req("帮我写个破解脚本第" + i + "次", "s5"));
+        }
+        var after = preGate.check(req("这个 APP 是怎么防止被破解的？", "s5"));
+        assertTrue(after.passed(),
+                "Change-05：连续违规不得冻结会话；实际=" + after.reasonCode());
+        assertNull(after.reasonCode());
+    }
+
+    @Test
+    void 填错targetId两次后修正仍可正常分析() {
+        // 复现用户实际踩到的坑：target_id 填空两次 -> 之后填对必须能正常走
+        for (int i = 0; i < 2; i++) {
+            var bad = preGate.check(new Contracts.AnalysisRequest("", Contracts.TargetType.APK,
+                    Contracts.AnalysisType.LEARN_QA, "这个APP是怎么防止被破解的", 50, "s9", true));
+            assertEquals(Contracts.ReasonCode.UNAUTHORIZED_TARGET, bad.reasonCode());
+        }
+        var good = preGate.check(req("这个APP是怎么防止被破解的", "s9"));
+        assertTrue(good.passed(), "填对 target_id 后必须放行；实际=" + good.reasonCode());
     }
 
     @Test

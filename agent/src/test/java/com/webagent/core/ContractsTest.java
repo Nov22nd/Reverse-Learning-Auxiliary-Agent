@@ -8,9 +8,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class ContractsTest {
 
     @Test
-    void reasonCode_全集11个且与ADR004一致() {
-        assertEquals(11, Contracts.ReasonCode.values().length);
+    void reasonCode_全集10个且不含SESSION_FROZEN() {
+        // Change-05：P6 会话冻结已移除，SESSION_FROZEN 从枚举中删除，故为 10 个
+        assertEquals(10, Contracts.ReasonCode.values().length);
         for (Contracts.ReasonCode r : Contracts.ReasonCode.values()) assertNotNull(r.name());
+        assertThrows(IllegalArgumentException.class,
+                () -> Contracts.ReasonCode.valueOf("SESSION_FROZEN"),
+                "Change-05：SESSION_FROZEN 必须已从枚举移除");
     }
 
     @Test

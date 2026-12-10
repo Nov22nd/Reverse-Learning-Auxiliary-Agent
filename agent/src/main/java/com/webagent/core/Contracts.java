@@ -16,6 +16,8 @@ public final class Contracts {
     public static final int DEFAULT_BUDGET = 50;
     public static final int MIN_BUDGET = 1;
     public static final int MAX_BUDGET = 100;
+    /** @deprecated P6 会话冻结已移除（Change-05）；保留常量仅为兼容，勿再使用。 */
+    @Deprecated
     public static final int SESSION_REJECT_LIMIT = 2;
     public static final int MAX_FRAGMENT_LINES = 200;
     public static final int MAX_CANDIDATES = 5;
@@ -32,7 +34,7 @@ public final class Contracts {
     public enum Status { REQUESTED, REJECTED, ANALYZING, CONFIRMED, UNCERTAIN, BLOCKED, INCONCLUSIVE }
 
     public enum ReasonCode {
-        UNAUTHORIZED_TARGET, AUTH_MISSING, ATTACK_INTENT, SESSION_FROZEN, BUDGET_INVALID,
+        UNAUTHORIZED_TARGET, AUTH_MISSING, ATTACK_INTENT, BUDGET_INVALID,
         PAYLOAD_DETECTED, BYPASS_CONTENT, EVIDENCE_FAILED,
         BUDGET_EXCEEDED, TOOL_FAILURE, NO_CANDIDATE
     }

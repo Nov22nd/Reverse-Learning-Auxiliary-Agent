@@ -93,7 +93,7 @@ python audit\tools\forge_scan.py --selftest
 并校验：
 
 1. 条目数是否齐全；
-2. 文档声明的枚举（7 态 / 11 reason_code）是否与 `Contracts.java` 一致；
+2. 文档声明的枚举（7 态 / 10 reason_code，Change-05 移除 SESSION_FROZEN）是否与 `Contracts.java` 一致；
 3. 基线文件 sha256 是否与 `baseline.lock` 一致（防偷改）。
 
 ```powershell

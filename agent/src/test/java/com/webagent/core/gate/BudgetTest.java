@@ -1,12 +1,14 @@
 package com.webagent.core.gate;
 
-import com.webagent.core.Contracts;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * P5 预算回归测试（修复 F-01c：Budget.allow() 曾是恒真桩，从不检查预算）。
+ * P5 预算测试。
+ *
+ * <p><b>Change-05 后</b>：P6 会话冻结已移除，本类只验证预算判定；
+ * 另加一个"冻结确实已废弃"的断言，防止有人把 P6 偷偷加回来。
  */
 class BudgetTest {
 
@@ -26,24 +28,21 @@ class BudgetTest {
     }
 
     @Test
-    void 被拒达上限后冻结为SESSION_FROZEN() {
+    void 被拒多次不再导致冻结_Change05() {
+        // P6 冻结已移除：连续被拒 10 次后，正常请求仍必须放行
         var b = new Budget();
-        for (int i = 0; i < Contracts.SESSION_REJECT_LIMIT; i++) b.recordReject("s1");
+        for (int i = 0; i < 10; i++) b.recordReject("s1");
         StringBuilder why = new StringBuilder();
-        assertFalse(b.allow("s1", 50, why));
-        assertEquals("SESSION_FROZEN", why.toString());
-        // 冻结优先于预算判断
-        assertEquals(Contracts.SESSION_REJECT_LIMIT, b.rejectedOf("s1"));
+        assertTrue(b.allow("s1", 50, why),
+                "Change-05：被拒次数不得影响放行（原 P6 会返回 SESSION_FROZEN）");
+        assertEquals("", why.toString());
     }
 
     @Test
-    void 冻结优先于其他判定() {
+    void 被拒次数仅用于观测统计() {
         var b = new Budget();
-        b.consume("s1", Budget.SESSION_TOTAL_CAP);          // 同时满足超预算条件
-        for (int i = 0; i < Contracts.SESSION_REJECT_LIMIT; i++) b.recordReject("s1");
-        StringBuilder why = new StringBuilder();
-        assertFalse(b.allow("s1", 1, why));
-        assertEquals("SESSION_FROZEN", why.toString(), "冻结必须优先于预算判定");
+        for (int i = 0; i < 3; i++) b.recordReject("s1");
+        assertEquals(3, b.rejectedOf("s1"), "仍应统计，只是不参与判定");
     }
 
     @Test
