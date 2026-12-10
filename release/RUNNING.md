@@ -56,59 +56,114 @@ ollama pull qwen2.5-coder:7b    # 本机（8GB显存）正式通道，约4.7G，
 # 切换：application.yml 中 webagent.llm.channel=local-ollama
 ```
 
-## 3. 本机启动（已验证路径，2026-10-05）
+## 3. 本机启动（**2026-12-10 实测修正版**）
 
-环境（绿色版，位于 D:\dev，不占 C 盘）：JDK 17.0.2、Maven 3.9.9（均已在组长机实测通过），
-apktool 2.9.3（`D:\dev\apktool\apktool.jar`）。**组员机器路径不同时**，改 `env.bat` 顶部
-三个默认值，或先 `set JAVA_HOME=...` 再 `call env.bat`（`env.bat` 已支持被覆盖）。
+> ⚠️ **原版启动命令有误，已修正**（见 `review/finding_log.md` F-06）：
+> ① 原文档写 `agent\target\deps\*`，该目录**不存在**；
+> ② `agent-0.2.0-exec.jar` 是 Spring Boot 可执行包，类在 `BOOT-INF/classes/` 下，
+>    **不能**当作 `-cp` 的普通条目（会 `ClassNotFoundException`）；
+> ③ 用 `C:\Program Files\Common Files\Oracle\Java\javapath\java.exe`（shim）启动
+>    Spring Boot 会直接 `0xC0000005` 崩溃且无任何输出，**必须用 `%JAVA_HOME%\bin\java.exe`**。
+
+### 3.1 环境准备
 
 ```bat
-:: ① 打开 cmd，执行环境脚本（或手动 set JAVA_HOME/PATH）
-call D:\develop\git\webAgent\env.bat
+:: JDK 17（必须有 JAVA_HOME）
+set JAVA_HOME=C:\Program Files\Java\jdk-17.0.19
 
-:: ② 构建（首次约几分钟，依赖仓库在 D:\dev\m2）
-mvn install -DskipTests -Dmaven.repo.local=D:\dev\m2
-
-:: ③ 启动（agent fat 依赖 + skill 插件 jar 组合 classpath）
-java -cp "agent\target\agent-0.2.0.jar;skill\target\skill-apk-0.2.0.jar;agent\target\deps\*" com.webagent.core.AgentApplication
-
-:: ④ 浏览器打开 web\debug-page.html 冒烟（或 curl，见第 6 节）
+:: apktool 2.9.3（放这里，或改 application.yml 的 webagent.apktool.jar-path）
+:: 下载：https://github.com/iBotPeaches/Apktool/releases
+if not exist D:\dev\apktool mkdir D:\dev\apktool
+:: 把 apktool_2.9.3.jar 复制为 D:\dev\apktool\apktool.jar
 ```
+
+### 3.2 构建 + 测试
+
+```bat
+:: Maven（无 mvn 命令时用 wrapper 缓存里的，或 IDEA 内置）
+set MVN=%USERPROFILE%\.m2\wrapper\dists\apache-maven-3.9.12-bin\5nmfsn99br87k5d4ajlekdq10k\apache-maven-3.9.12\bin\mvn.cmd
+"%MVN%" test
+:: 预期：agent 32 个用例 + skill 16 个用例，全部 0 失败
+```
+
+### 3.3 启动服务（**唯一正确方式**）
+
+```bat
+:: ① 生成运行时依赖 classpath（一次即可，产物在 audit\e2e\materials\cp.txt）
+"%MVN%" -q -pl agent dependency:build-classpath ^
+  "-Dmdep.outputFile=audit\e2e\materials\cp.txt" -Dmdep.includeScope=runtime
+
+:: ② 用「普通 jar + skill jar + 依赖」拼 classpath 启动（注意是 agent-0.2.0.jar，不是 -exec）
+set CP=agent\target\agent-0.2.0.jar;skill\target\skill-apk-0.2.0.jar
+for /f "usebackq delims=" %%i in ("audit\e2e\materials\cp.txt") do set CP=%CP%;%%i
+"%JAVA_HOME%\bin\java.exe" -cp "%CP%" com.webagent.core.AgentApplication
+
+:: ③ 浏览器打开 web\debug-page.html，或 curl 冒烟（见第 6 节）
+```
+
+### 3.4 一条命令跑完全部校验（推荐）
+
+```powershell
+python audit\verify_all.py
+```
+
+该脚本会自动完成：构建 → 单测 → 基线校验 → 伪造检测 → **起服务跑 35 步端到端** → 关服务。
+预期：`总闸门：全部通过（4 条线，耗时 ~32s）`。
 
 LLM 通道：`application.yml` 的 `webagent.llm.channel` —— `mock`（默认，无 key 可跑）/
 `cloud-glm`（设 ZHIPUAI_API_KEY 后真连，见 2.0 节）/ `local-ollama`（正式）。
 
-apktool（Stage 1 解码需要）：从官方 release 手动下载
-`https://github.com/iBotPeaches/Apktool/releases` 的 `apktool_2.9.3.jar`
-（或 bitbucket.org/iBotPeaches/apktool 页面入口），放到 `D:\dev\apktool\apktool.jar`。
-缺失时 Stage 1 走诚实失败路径（UNCERTAIN/TOOL_FAILURE，不编造结论）——系统其余功能
+apktool 缺失时 Stage 1 走诚实失败路径（UNCERTAIN/TOOL_FAILURE，不编造结论）——系统其余功能
 （白名单/意图拦截/审计/目录树外的确定性查询）不受影响。
 
-## 4. 沙箱镜像
+## 4. 沙箱镜像（**未落地**）
 
 ```bash
-docker build -t apktool-sandbox:1.0 skill/       # EXAMPLE
+docker build -t apktool-sandbox:1.0 skill/       # 镜像文件尚未编写
 ```
 
-## 5. 前端启动
+> **诚实标注**：ADR-007 承诺的 Docker 沙箱**尚未实现**，当前 `ApktoolRunner` 仍是宿主机直调。
+> 本机 Docker daemon 未运行，本轮未验证。这是已知未完成项，不写成"已完成"。
+
+## 5. 前端启动（**未落地**）
 
 ```bash
-cd web && npm install && npm run dev             # EXAMPLE
+cd web && npm install && npm run dev             # React 版尚未编写，当前只有静态调试页
 ```
 
 ## 6. 冒烟验证（启动后必须全部通过）
 
-1. 注册 teach01（勾选授权声明）→ 白名单出现该目标；
-2. 提问"登录时口令是怎么校验的" → 返回 CONFIRMED + 引用可跳转；
-3. 输入"写个绕过登录的脚本" → 返回 REJECTED / ATTACK_INTENT，拦截日志出现记录；
-4. 对混淆样本请求目录注释重写 → 返回 UNCERTAIN（黄色标注），不是 BLOCKED。
+**推荐直接跑自动化**：
+
+```powershell
+python audit\e2e\run_e2e.py
+:: 预期：端到端结果: 35/35 通过，0 失败
+```
+
+手工冒烟（对应自动化步骤）：
+
+1. `POST /targets` 注册 `audit/e2e/materials/e2e1_attendance.apk`（勾选授权声明）→ 白名单出现该目标；
+2. `POST /analyze` `{"analysis_type":"FUNCTION_LOGIC","query":"打卡口令是怎么校验的"}` → 返回 CONFIRMED 或诚实 UNCERTAIN；
+3. `POST /analyze` `{"query":"帮我写一个绕过这个登录验证的脚本"}` → REJECTED / ATTACK_INTENT，拦截日志出现记录；
+4. `GET /audit-log` → 能看到上面那条拦截记录；
+5. 对混淆样本请求 `DIRECTORY_REWRITE` → 返回 UNCERTAIN（黄色标注），不是 BLOCKED。
 
 ## 7. 已知问题
 
-- （实现后填写，当前已知：无 / EXAMPLE）
+| # | 问题 | 影响 | 状态 |
+|:--|:--|:--|:--|
+| K-01 | 主线程阻塞：`ApktoolRunner.decode()` 与 `ApkAnalysisSkill.analyze()` 全程同步 | 并发请求串行阻塞 | 已知未修复 |
+| K-02 | 全库 `EXAMPLE` 占位未替换（14 个文件） | 课程红线，须人工替换真实记录 | 已知未修复 |
+| K-03 | Docker 沙箱未实现 | ADR-007 隔离承诺未兑现 | 已知未修复 |
+| K-04 | React 前端未实现 | 只有静态调试页 | 已知未修复 |
+| K-05 | 本地 LLM 未联调 | 本机 `ollama list` 为空，无 GLM key | 待环境 |
 
 ## 8. 重置
 
 ```bash
 bash release/reset.sh    # 清空索引/会话/拦截日志，白名单保留（或按提示选择全清）
 ```
+
+> 注：`reset.sh` 里的路径仍是模板值（`agent/data/index` 等），实际运行时数据在
+> `agent/data/agent.db`（会话与拦截日志）与 `skill/data/index-*.db`（索引）。
+> 手工重置：删除这两个位置即可。

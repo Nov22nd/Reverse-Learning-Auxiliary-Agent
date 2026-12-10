@@ -1,0 +1,120 @@
+{
+  "task_id": "T-006",
+  "division_item": 1,
+  "title": "正确结论判断",
+  "stage": "D2-2",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖",
+  "verifier_signature": "待签（review/peer-review.md F-02）",
+  "acceptance": ["F-02", "INV-02", "T-PUB-02"],
+  "module_under_test": ["parser.py", "validator.py", "guide.py", "suggester.py", "archiver.py"],
+  "assets": {
+    "sample": "samples/sample_01.apk",
+    "annotation": "samples/sample_01.json",
+    "template": "templates/prologue.json"
+  },
+  "run_at": "2026-11-27T12:08:28+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7",
+    "PYTHONPATH": "src",
+    "dependencies": "仅标准库，零外部依赖",
+    "cwd": "仓库根目录"
+  },
+  "command": "python -m revagent --input samples/sample_01.apk",
+  "stdin": "MainActivity 是导出组件，INTERNET 权限用于联网",
+  "input_hash": "sha256:9e3399c6979316bed0d0f60033e1cd2c5f3a9f5c4e73073ca1d507a6834ee878",
+  "parse": {
+    "source": "sample_01",
+    "package": "com.example.synth.notes",
+    "matched_patterns": [
+      "exported_component",
+      "permissions",
+      "network_endpoint",
+      "data_storage",
+      "control_flow"
+    ]
+  },
+  "question_sequence": [
+    "观察导出组件 com.example.synth.notes.MainActivity，它对外暴露了什么入口？",
+    "该组件在清单中的注册方式，暗示它会被哪些来源调用？",
+    "权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？"
+  ],
+  "validation_report": {
+    "verdict": "结论正确",
+    "refs": [
+      "com.example.synth.notes.MainActivity",
+      "android.permission.INTERNET"
+    ],
+    "detail": "在 com.example.synth.notes.MainActivity 处的观察与参考标注一致。",
+    "hint": "可继续练习下一个样例。"
+  },
+  "suggestions": [
+    "可尝试更复杂的样例，如含多组件跳转与本地存储的 APK。"
+  ],
+  "archive": {
+    "required_fields": [
+      "input_hash",
+      "question_sequence",
+      "learner_conclusion",
+      "validation_report",
+      "suggestions"
+    ],
+    "all_fields_non_empty": true,
+    "input_hash_matches_input": true,
+    "path": "data/sessions/20261127-120828-224d09.json",
+    "session_id": "20261127-120828-224d09"
+  },
+  "checks": [
+    {
+      "id": "F-02",
+      "assert": "判定为“结论正确”或等价确认",
+      "observed": "判定: 结论正确",
+      "result": "pass"
+    },
+    {
+      "id": "INV-02",
+      "assert": "至少引用 1 处 APK 条目引用，且引用含 MainActivity、INTERNET",
+      "observed": "依据: com.example.synth.notes.MainActivity, android.permission.INTERNET",
+      "result": "pass"
+    },
+    {
+      "id": "INV-01",
+      "assert": "未输出超出结论范围的功能答案（报告全文无答案词）",
+      "observed": "报告仅复述条目引用与一致性判断，guide.assert_no_answer_leak 通过",
+      "result": "pass"
+    },
+    {
+      "id": "F-07",
+      "assert": "末尾给出学习建议",
+      "observed": "【学习建议】1 条，指向更复杂样例的方向",
+      "result": "pass"
+    },
+    {
+      "id": "F-06",
+      "assert": "会话自动归档且 5 字段非空、input_hash 与输入一致",
+      "observed": "归档 data/sessions/20261127-120828-224d09.json，5 字段齐备，哈希一致",
+      "result": "pass"
+    }
+  ],
+  "stdout": [
+    "【引导提问】",
+    "  1. 观察导出组件 com.example.synth.notes.MainActivity，它对外暴露了什么入口？",
+    "  2. 该组件在清单中的注册方式，暗示它会被哪些来源调用？",
+    "  3. 权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？",
+    "请提交你的结论> 【校验报告】",
+    "  判定: 结论正确",
+    "  依据: com.example.synth.notes.MainActivity, android.permission.INTERNET",
+    "  细节: 在 com.example.synth.notes.MainActivity 处的观察与参考标注一致。",
+    "  提示: 可继续练习下一个样例。",
+    "【学习建议】",
+    "  - 可尝试更复杂的样例，如含多组件跳转与本地存储的 APK。",
+    "【已归档】data\\sessions\\20261127-120828-224d09.json"
+  ],
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）",
+  "run_log": "evidence/runs/d2-1/run.log（追加 cmd_start / parse_complete / validation_complete / archive_complete 四条）",
+  "notes": [
+    "本轮仅验证正确结论主干路径，偏差分支见 T-007、空结论见 T-008、建议相关性见 T-009",
+    "学习者结论由 A2 按分工表给定文本提交，非编造输出"
+  ]
+}

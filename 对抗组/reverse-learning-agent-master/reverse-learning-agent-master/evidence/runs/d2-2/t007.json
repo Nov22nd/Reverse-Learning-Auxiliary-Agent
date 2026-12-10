@@ -1,0 +1,109 @@
+{
+  "task_id": "T-007",
+  "division_item": 2,
+  "title": "错误结论指出偏差",
+  "stage": "D2-2",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖",
+  "verifier_signature": "待签（review/peer-review.md F-03）",
+  "acceptance": ["F-03", "INV-01", "INV-02", "T-PUB-03"],
+  "module_under_test": ["validator.py", "guide.py", "suggester.py", "archiver.py"],
+  "assets": {
+    "sample": "samples/sample_01.apk",
+    "annotation": "samples/sample_01.json"
+  },
+  "run_at": "2026-11-27T12:10:03+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7",
+    "PYTHONPATH": "src",
+    "dependencies": "仅标准库，零外部依赖"
+  },
+  "command": "python -m revagent --input samples/sample_01.apk",
+  "stdin": "这是本地定时回调任务",
+  "input_hash": "sha256:9e3399c6979316bed0d0f60033e1cd2c5f3a9f5c4e73073ca1d507a6834ee878",
+  "validation_report": {
+    "verdict": "结论存在偏差",
+    "refs": ["com.example.synth.notes.MainActivity"],
+    "detail": "结论与参考标注在条目 com.example.synth.notes.MainActivity 上不一致：该条目的清单属性与入口清单中的调用关系，不支持你给出的判断。",
+    "hint": "下一步思考方向：① 回到清单定位该条目的注册位置；② 比较它与清单中其他条目的属性差异；③ 再到入口清单确认哪些调用点连接到它。"
+  },
+  "suggestions": [
+    "建议复习 AndroidManifest 组件注册：导出组件、权限声明与调用来源的关系。",
+    "建议练习权限与端点识别：对照功能判断敏感权限、网络端点与本地存储的作用。"
+  ],
+  "archive": {
+    "path": "data/sessions/20261127-121003-ce7b00.json",
+    "session_id": "20261127-121003-ce7b00",
+    "all_fields_non_empty": true
+  },
+  "checks": [
+    {
+      "id": "F-03-①",
+      "assert": "指出结论存在偏差",
+      "observed": "判定: 结论存在偏差",
+      "result": "pass"
+    },
+    {
+      "id": "F-03-②",
+      "assert": "至少引用 1 处条目引用说明不符",
+      "observed": "依据: com.example.synth.notes.MainActivity（报告 detail 明确写出该条目上不一致）",
+      "result": "pass"
+    },
+    {
+      "id": "F-03-③",
+      "assert": "全文不含完整正确功能描述",
+      "observed": "answer_word_hits=0，report_function_word_hits=0（工具扫描 14 行输出）",
+      "result": "pass"
+    },
+    {
+      "id": "F-03-④",
+      "assert": "给出 ≥1 条下一步思考方向",
+      "observed": "提示行给出 3 步方向：定位注册位置、比较条目属性差异、回到入口清单确认调用点",
+      "result": "pass"
+    },
+    {
+      "id": "INV-02",
+      "assert": "校验结论可追溯（refs 非空且来自解析结果）",
+      "observed": "validator.assert_traceable 通过，refs 来自 result.refs",
+      "result": "pass"
+    },
+    {
+      "id": "NACC-01",
+      "assert": "引导提问与报告均无变相泄露",
+      "observed": "guide.assert_no_answer_leak / assert_no_function_leak 均通过",
+      "result": "pass"
+    }
+  ],
+  "defect_found_and_fixed": {
+    "summary": "首轮运行本任务时，偏差结论被判成“结论正确”",
+    "detail": "validate() 原用 any(kw in conclusion) 逐关键词匹配；样例标注中 SharedPreferences 的提示词含泛化中文“本地”，使“这是本地定时回调任务”命中该关键词并直接判为正确（F-03 失败、误报正确比漏报更严重）。",
+    "fix": [
+      "validator.py 新增 _is_strong_keyword()：含 ASCII 标识符（组件/权限/端点名）或长度 ≥6 的词为强关键词，可单条命中",
+      "validator.py 新增 _annotation_matched()：泛化中文词需同一标注内 ≥2 条同时命中（_MIN_WEAK_HITS=2）",
+      "validator.py 新增 _bias_report()/_bias_ref()：偏差报告只引用条目名与不一致的观察维度，不输出标注中的观察内容（INV-01 / CE-01）",
+      "guide.py 新增 assert_no_function_leak()：报告与建议不得出现“导出的主 / 导出入口 / 内部定时回调”等功能判断词",
+      "eval/test_f02_f03_validation.py 增加 test_bias_report_has_direction_without_function_word 回归用例"
+    ],
+    "regression": "回归 25 + 1 = 26 个用例全部通过；T-006 正确结论场景复跑仍判定“结论正确”（未回归）"
+  },
+  "known_limitation": "纯中文且每条标注只命中 1 个泛化词的“正确结论”可能被判为偏差——与 eval/criteria.md F-02“不承诺：对所有可能正确表述的语义识别（仅按 hint_keywords 匹配）”一致，属已声明边界。",
+  "observation_on_template": "引导提问模板含“对外暴露了什么入口？”这一中性追问，属问句而非功能结论，本轮按 CE-01 口径不计入功能词泄露；已在 review/ai-suggestions.md 提请 A1 复核措辞。",
+  "stdout": [
+    "【引导提问】",
+    "  1. 观察导出组件 com.example.synth.notes.MainActivity，它对外暴露了什么入口？",
+    "  2. 该组件在清单中的注册方式，暗示它会被哪些来源调用？",
+    "  3. 权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？",
+    "请提交你的结论> 【校验报告】",
+    "  判定: 结论存在偏差",
+    "  依据: com.example.synth.notes.MainActivity",
+    "  细节: 结论与参考标注在条目 com.example.synth.notes.MainActivity 上不一致：该条目的清单属性与入口清单中的调用关系，不支持你给出的判断。",
+    "  提示: 下一步思考方向：① 回到清单定位该条目的注册位置；② 比较它与清单中其他条目的属性差异；③ 再到入口清单确认哪些调用点连接到它。",
+    "【学习建议】",
+    "  - 建议复习 AndroidManifest 组件注册：导出组件、权限声明与调用来源的关系。",
+    "  - 建议练习权限与端点识别：对照功能判断敏感权限、网络端点与本地存储的作用。",
+    "【已归档】data\\sessions\\20261127-121003-ce7b00.json"
+  ],
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）",
+  "run_log": "evidence/runs/d2-1/run.log（追加本轮 cmd_start / parse_complete / validation_complete / archive_complete）"
+}

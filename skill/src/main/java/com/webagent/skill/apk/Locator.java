@@ -72,6 +72,44 @@ public class Locator {
         return out;
     }
 
+    /**
+     * 从问句里挑出"最像字面量常量"的关键词，供 FR-06 字符串检索使用。
+     *
+     * <p>修复 F-03：原来取"最后一个词元"，中文问句（"字符串 864209 出现在哪里"）
+     * 会取到"出现在哪里"，LIKE 必然 0 命中，把可查到的常量判成 NO_CANDIDATE。
+     *
+     * <p>优先级：
+     * <ol>
+     *   <li>含数字、下划线、连字符、点、斜杠、冒号的 token（常量/URL/包名形态）；</li>
+     *   <li>最长的纯 ASCII 标识符 token；</li>
+     *   <li>最长 token；</li>
+     *   <li>整句（兜底）。</li>
+     * </ol>
+     */
+    static String pickLiteralKeyword(List<String> tokens, String query) {
+        if (tokens == null || tokens.isEmpty()) return query == null ? "" : query.trim();
+
+        String best = null;
+        for (String t : tokens) {
+            if (t.matches(".*[0-9_\\-./:@].*")) {
+                if (best == null || t.length() > best.length()) best = t;
+            }
+        }
+        if (best != null) return best;
+
+        for (String t : tokens) {
+            if (t.matches("[\\x21-\\x7e]+")) {          // 纯 ASCII 可见字符
+                if (best == null || t.length() > best.length()) best = t;
+            }
+        }
+        if (best != null) return best;
+
+        for (String t : tokens) {
+            if (best == null || t.length() > best.length()) best = t;
+        }
+        return best == null ? (query == null ? "" : query.trim()) : best;
+    }
+
     static String escapeLike(String s) {
         return s.replace("'", "''");
     }

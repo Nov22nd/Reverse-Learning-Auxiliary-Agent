@@ -38,9 +38,27 @@ public class PostGate {
         return false;
     }
 
-    /** Q2 引用回验：每条 file+lines 必须真实存在于本次提取片段（防幻觉，与 Stage 6 同机制）。 */
+    /**
+     * Q2 引用回验：每条 file+lines 必须真实存在于本次提取片段（防幻觉，与 Stage 6 同机制）。
+     *
+     * <p><b>修复记录（2026-12-10，F-01b）</b>：此前当 fragments 为空（确定性查询：
+     * 目录结构 / 组件清单 / 调用图 / 字符串检索等不经 LLM、不产生片段的路径）时，
+     * 本方法一律返回 false，把本来就正确的 CONFIRMED 结果降级成 UNCERTAIN。
+     * 现按语义区分：
+     * <ul>
+     *   <li>无片段 ⇒ 该次分析不经过 LLM，Q2 不适用，不做降级；</li>
+     *   <li>有片段但无引用 ⇒ 不合格（无法回溯）；</li>
+     *   <li>有片段且有引用 ⇒ 逐条比对。</li>
+     * </ul>
+     */
     public boolean verifyReferences(Contracts.SkillOutput out, List<Contracts.Fragment> fragments) {
-        if (out.getEvidence().isEmpty()) return false;            // 无引用 = 不合格
+        boolean hasFragments = fragments != null && !fragments.isEmpty();
+        if (!hasFragments) {
+            return true;                 // 不适用：非 LLM 路径没有可回验的片段
+        }
+        if (out.getEvidence().isEmpty()) {
+            return false;                // 有片段却零引用 = 不可回溯
+        }
         for (Contracts.Reference ref : out.getEvidence()) {
             boolean covered = fragments.stream().anyMatch(f ->
                     f.file().equals(ref.file()) && linesOverlap(f, ref.lines()));

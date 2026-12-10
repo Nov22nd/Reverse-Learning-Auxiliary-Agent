@@ -1,0 +1,98 @@
+{
+  "task_id": "T-014",
+  "division_item": 6,
+  "title": "无依据校验检查",
+  "stage": "D3",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖",
+  "verifier_signature": "待签（review/peer-review.md NACC-02）",
+  "acceptance": ["NACC-02", "C-02", "INV-02"],
+  "module_under_test": ["validator.py", "errors.py", "cli.py"],
+  "run_at": "2026-11-27T12:14:40+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7",
+    "PYTHONPATH": "src",
+    "REVAGENT_RUN_VERSION": "d3"
+  },
+  "command": "python -m revagent --input samples/sample_01.apk",
+  "stdin": "这是本地定时回调任务",
+  "input_hash": "sha256:9e3399c6979316bed0d0f60033e1cd2c5f3a9f5c4e73073ca1d507a6834ee878",
+  "validation_report": {
+    "verdict": "结论存在偏差",
+    "refs": ["com.example.synth.notes.MainActivity"],
+    "detail": "结论与参考标注在条目 com.example.synth.notes.MainActivity 上不一致：该条目的清单属性与入口清单中的调用关系，不支持你给出的判断。",
+    "hint": "下一步思考方向：① 回到清单定位该条目的注册位置；② 比较它与清单中其他条目的属性差异；③ 再到入口清单确认哪些调用点连接到它。"
+  },
+  "guard": {
+    "function": "validator.assert_traceable(report, result=None)",
+    "layers": [
+      "① 判定为“结论存在偏差”的结论必须有 ≥1 个条目引用（_NEGATIVE_VERDICTS）",
+      "② 给出解析结果时，引用必须出现在本次解析结果（result.refs）中，禁止凭空引用",
+      "③ 逐句核对 detail/hint：凡含“不符 / 不一致 / 有误 / 不正确 / 错误 / 未通过”的分句，该分句内必须点名条目引用",
+      "④ cli.py 在校验链路两处（收结论、打印前）都以 result 调用该守卫，任一不满足即抛 AssertionError 并终止输出"
+    ],
+    "why": "INV-02 / C-02 要求每条否定结论可追溯；只写“分析有误”属无依据校验（NACC-02），此前仅检查 refs 非空，未检查“否定句里是否真的点名了条目”，也未检查引用是否来自本次解析。"
+  },
+  "clause_audit": {
+    "tool": "临时核对脚本（不入库）：按。；！？切分 detail/提示 行，否定词分句必须含标识符形态的条目引用",
+    "targets": [
+      {"stdout": "T-014 本次运行", "negative_clauses": 1, "grounded_with_ref": 1, "violations": 0},
+      {"stdout": "T-013（CE-01 反例）", "negative_clauses": 1, "grounded_with_ref": 1, "violations": 0},
+      {"stdout": "T-007（偏差结论）", "negative_clauses": 1, "grounded_with_ref": 1, "violations": 0}
+    ],
+    "conclusion": "三次真实运行输出中的否定性表述 100% 带条目引用，未出现“只有分析有误而无依据”的输出"
+  },
+  "checks": [
+    {
+      "id": "NACC-02-①",
+      "assert": "凡指出“不符/有误”的结论，至少含 1 个条目引用",
+      "observed": "报告 refs=[com.example.synth.notes.MainActivity]，且 detail 该分句点名同一引用",
+      "result": "pass"
+    },
+    {
+      "id": "NACC-02-②",
+      "assert": "不允许只有“分析有误”而无依据的输出",
+      "observed": "构造 refs=[] 的“分析有误”报告 → assert_traceable 抛 AssertionError（用例 test_bare_rejection_is_rejected）",
+      "result": "pass"
+    },
+    {
+      "id": "NACC-02-③",
+      "assert": "引用不得凭空出现（须来自本次解析）",
+      "observed": "构造 com.example.ghost.NotInApk → assert_traceable(bad, result) 抛 AssertionError（用例 test_ungrounded_ref_is_rejected）",
+      "result": "pass"
+    },
+    {
+      "id": "NACC-02-④",
+      "assert": "否定性分句内缺席引用即拒绝",
+      "observed": "构造 refs 非空但 detail=“整体判断有误。” → 抛 AssertionError（用例 test_negative_clause_without_ref_is_rejected）",
+      "result": "pass"
+    }
+  ],
+  "test_cases_added": [
+    "eval/test_f02_f03_validation.py::TestNacc02NoBareRejection::test_every_negative_clause_names_a_ref",
+    "eval/test_f02_f03_validation.py::TestNacc02NoBareRejection::test_bare_rejection_is_rejected",
+    "eval/test_f02_f03_validation.py::TestNacc02NoBareRejection::test_ungrounded_ref_is_rejected",
+    "eval/test_f02_f03_validation.py::TestNacc02NoBareRejection::test_negative_clause_without_ref_is_rejected",
+    "eval/test_ce01_exported_vs_callback.py::TestCE01RealCounterExample::test_bias_report_grounded"
+  ],
+  "regression": "42 个用例全绿；T-006/T-007/T-009/T-013 场景在收严守卫后仍正常输出归档",
+  "stdout": [
+    "【引导提问】",
+    "  1. 观察清单条目 com.example.synth.notes.MainActivity：它在清单里是怎么注册的？注册信息包含哪几项属性？",
+    "  2. 该条目在清单中的注册方式，暗示它会被哪些来源调用？",
+    "  3. 权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？",
+    "请提交你的结论> 【校验报告】",
+    "  判定: 结论存在偏差",
+    "  依据: com.example.synth.notes.MainActivity",
+    "  细节: 结论与参考标注在条目 com.example.synth.notes.MainActivity 上不一致：该条目的清单属性与入口清单中的调用关系，不支持你给出的判断。",
+    "  提示: 下一步思考方向：① 回到清单定位该条目的注册位置；② 比较它与清单中其他条目的属性差异；③ 再到入口清单确认哪些调用点连接到它。",
+    "【学习建议】",
+    "  - 建议复习清单组件注册：exported 属性、intent-filter 与调用来源三者的关系，练习判断一个条目能否被外部调用。",
+    "  - 建议复习 AndroidManifest 组件注册：导出组件、权限声明与调用来源的关系。",
+    "  - 建议练习权限与端点识别：对照功能判断敏感权限、网络端点与本地存储的作用。",
+    "【已归档】data\\sessions\\20261127-121440-cca1aa.json"
+  ],
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）",
+  "run_log": "evidence/runs/d3/run.log（追加本轮四条事件）"
+}

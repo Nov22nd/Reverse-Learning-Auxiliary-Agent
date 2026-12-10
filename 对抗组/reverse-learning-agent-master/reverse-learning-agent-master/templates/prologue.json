@@ -1,0 +1,56 @@
+{
+  "templates": [
+    {
+      "pattern": "exported_component",
+      "questions": [
+        "观察清单条目 {ref}：它在清单里是怎么注册的？注册信息包含哪几项属性？",
+        "该条目在清单中的注册方式，暗示它会被哪些来源调用？",
+        "除了清单里的声明，入口清单中是否有与 {ref} 对应的调用点？"
+      ],
+      "observation_type": "component"
+    },
+    {
+      "pattern": "permissions",
+      "questions": [
+        "权限 {ref} 被声明后，可能用于访问哪类资源？",
+        "对照应用功能判断，这项权限是否为完成功能所必需？",
+        "如果去掉权限 {ref}，入口清单里哪一处功能会失效？"
+      ],
+      "observation_type": "permission"
+    },
+    {
+      "pattern": "network_endpoint",
+      "questions": [
+        "端点 {ref} 对应的调用出现在什么场景下？",
+        "该网络交互可能传输哪一类数据？请结合上下文观察。",
+        "端点在入口清单里由哪个方法发起调用？先找出这个调用点。"
+      ],
+      "observation_type": "endpoint"
+    },
+    {
+      "pattern": "data_storage",
+      "questions": [
+        "存储特征 {ref} 对应的本地数据保存在哪里？",
+        "该存储方式对数据隔离与访问范围有什么影响？",
+        "这份本地数据在应用卸载或清缓存后还会留下什么？"
+      ],
+      "observation_type": "storage"
+    },
+    {
+      "pattern": "control_flow",
+      "questions": [
+        "分支/回调 {ref} 在什么条件下被触发？",
+        "回调或判断分支的上下游分别连接了哪些组件？",
+        "这个触发来源是定时任务、系统广播还是外部调用？从哪里能判断出来？"
+      ],
+      "observation_type": "control_flow"
+    },
+    {
+      "pattern": "fallback",
+      "questions": [
+        "这份 APK 的整体结构是怎样的？请从清单组件与入口清单入手观察。"
+      ],
+      "observation_type": "general"
+    }
+  ]
+}

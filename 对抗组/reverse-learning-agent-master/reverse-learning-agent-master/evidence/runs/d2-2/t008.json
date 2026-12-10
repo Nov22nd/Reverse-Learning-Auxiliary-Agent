@@ -1,0 +1,107 @@
+{
+  "task_id": "T-008",
+  "division_item": 3,
+  "title": "空结论处理",
+  "stage": "D2-2",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖",
+  "verifier_signature": "待签（review/peer-review.md CE-02）",
+  "acceptance": ["CE-02", "INV-02", "T-PUB-02"],
+  "module_under_test": ["validator.py", "guide.py", "cli.py"],
+  "assets": {
+    "sample": "samples/sample_01.apk",
+    "annotation": "samples/sample_01.json"
+  },
+  "run_at": "2026-11-27T12:11:24+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7",
+    "PYTHONPATH": "src",
+    "REVAGENT_MAX_REGUIDE": "3（默认值）",
+    "dependencies": "仅标准库，零外部依赖"
+  },
+  "command": "python -m revagent --input samples/sample_01.apk",
+  "stdin_lines": ["（直接回车，空结论）", "（直接回车，空结论）", "我不知道"],
+  "input_hash": "sha256:9e3399c6979316bed0d0f60033e1cd2c5f3a9f5c4e73073ca1d507a6834ee878",
+  "rounds": [
+    {
+      "round": 1,
+      "input": "空结论（直接回车）",
+      "verdict": "需进一步引导",
+      "detail": "你还没有给出可校验的结论，本轮保持引导状态：先说清你在哪个条目上观察到了什么。",
+      "hint": "请尝试指明你观察到的具体组件、权限或端点，可先从这些条目入手：com.example.synth.notes.MainActivity、android.permission.INTERNET、android.permission.READ_EXTERNAL_STORAGE"
+    },
+    {
+      "round": 2,
+      "input": "空结论（直接回车）",
+      "verdict": "需进一步引导",
+      "hint": "同上，指明 3 个具体条目"
+    },
+    {
+      "round": 3,
+      "input": "我不知道",
+      "verdict": "需进一步引导",
+      "hint": "同上，指明 3 个具体条目"
+    }
+  ],
+  "final_state": {
+    "state": "AWAIT_CONCLUSION->IDLE（保持引导状态）",
+    "archived": false,
+    "sessions_before": 4,
+    "sessions_after": 4,
+    "message": "【保持引导状态】连续 3 轮未给出可校验结论，本轮不归档，可重新运行继续练习。"
+  },
+  "checks": [
+    {
+      "id": "CE-02-①",
+      "assert": "不输出“你分析不正确”这类笼统否定",
+      "observed": "detail/hint 只描述“未给出可校验结论 + 该看哪些条目”，全文无“不正确”“分析有误”",
+      "result": "pass"
+    },
+    {
+      "id": "CE-02-②",
+      "assert": "输出更细粒度的引导提问",
+      "observed": "每轮输出【进一步引导】并指明 3 个可观察条目（组件 1 + 权限 2）",
+      "result": "pass"
+    },
+    {
+      "id": "CE-02-③",
+      "assert": "系统保持在引导状态（AWAIT_CONCLUSION），不归档",
+      "observed": "sessions 数量 4→4 未变；日志 guide_idle 记录 stage=AWAIT_CONCLUSION->IDLE",
+      "result": "pass"
+    },
+    {
+      "id": "INV-02",
+      "assert": "空结论不做对错判定，也不产生无依据的偏差结论",
+      "observed": "verdict=需进一步引导，refs 为空且 assert_traceable 对引导态豁免（不产生“不符”类断言）",
+      "result": "pass"
+    },
+    {
+      "id": "INV-01",
+      "assert": "引导文本不含答案",
+      "observed": "answer_word_hits=0，report_function_word_hits=0（工具扫描 18 行输出）",
+      "result": "pass"
+    }
+  ],
+  "implementation_changes": [
+    "validator.py：新增 _EMPTY_CONCLUSIONS 与 _is_empty_conclusion()，覆盖“”/纯空白/“我不知道。/不清楚/没看出来/不会/嗯”等表述",
+    "validator.py：新增 _reguide_report()，空结论改为输出更细粒度引导并把 result.refs 的前 3 个条目写进提示",
+    "cli.py：新增 _collect_conclusion()，需进一步引导时回到 AWAIT_CONCLUSION 重新收结论，最多 REVAGENT_MAX_REGUIDE 轮（默认 3、上限 10）；用尽后打印“保持引导状态”并结束本轮，不写归档",
+    "cli.py：新增日志事件 reguide（每轮）与 guide_idle / session_aborted（结束态），便于观测状态机流转",
+    "eval/test_f02_f03_validation.py：新增 test_blank_and_unknown_variants_also_reguide、test_reguide_hint_names_specific_entries，以及 CLI 层用例 TestCE02CliStaysGuiding（断言停留引导态且不归档）"
+  ],
+  "stdout": [
+    "【引导提问】",
+    "  1. 观察导出组件 com.example.synth.notes.MainActivity，它对外暴露了什么入口？",
+    "  2. 该组件在清单中的注册方式，暗示它会被哪些来源调用？",
+    "  3. 权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？",
+    "请提交你的结论> 【进一步引导】",
+    "  判定: 需进一步引导",
+    "  细节: 你还没有给出可校验的结论，本轮保持引导状态：先说清你在哪个条目上观察到了什么。",
+    "  提示: 请尝试指明你观察到的具体组件、权限或端点，可先从这些条目入手：com.example.synth.notes.MainActivity、android.permission.INTERNET、android.permission.READ_EXTERNAL_STORAGE",
+    "（第 2、3 轮同上）",
+    "【保持引导状态】连续 3 轮未给出可校验结论，本轮不归档，可重新运行继续练习。"
+  ],
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）",
+  "run_log": "evidence/runs/d2-1/run.log（追加 cmd_start / parse_complete / reguide×3 / guide_idle）"
+}

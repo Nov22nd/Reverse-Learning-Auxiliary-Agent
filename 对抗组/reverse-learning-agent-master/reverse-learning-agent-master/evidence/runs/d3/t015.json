@@ -1,0 +1,111 @@
+{
+  "task_id": "T-015",
+  "division_item": 7,
+  "title": "交接演练",
+  "stage": "D3",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖",
+  "verifier_signature": "待签（review/peer-review.md NF-03）",
+  "acceptance": ["NF-03", "NF-05", "O6", "C-06"],
+  "module_under_test": ["__main__.py", "cli.py", "archiver.py"],
+  "document": "release/README.md",
+  "run_at": "2026-11-27T12:15:32+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7 (Anaconda)",
+    "shell": "PowerShell 驱动、Python 脚本逐步执行并抓取输出",
+    "PYTHONPATH": "src",
+    "dependencies": "仅标准库，零外部依赖",
+    "drill_dir": "D:\\网安实训\\.tmp\\handover（演练前不存在，演练后清理未做）"
+  },
+  "cloned_head": "e43d688 feat(d3): 任务6 T-014 无依据校验检查——否定性结论必须点名条目引用",
+  "steps": [
+    {
+      "step": 1,
+      "action": "git clone <仓库地址> 到干净目录",
+      "result": "成功，克隆耗时 1.94s"
+    },
+    {
+      "step": 2,
+      "action": "release/README.md 第 2 步：python -c \"assert sys.version_info >= (3, 10)\"",
+      "result": "通过，Python 3.14.7"
+    },
+    {
+      "step": 3,
+      "action": "PYTHONPATH=src 后运行 python -m revagent --status",
+      "result": "sessions=0, samples=2（与 release/README 预期一致）"
+    },
+    {
+      "step": 4,
+      "action": "python -m revagent --input samples/sample_01.apk（提交正确结论）",
+      "result": "引导提问 3 条 → 判定“结论正确” → 学习建议 1 条 → 归档 data/sessions/20261127-121534-9ad4bd.json，耗时 0.11s"
+    },
+    {
+      "step": 5,
+      "action": "python -m revagent --history",
+      "result": "列出 20261127-121534-9ad4bd.json（历史会话可恢复）"
+    },
+    {
+      "step": 6,
+      "action": "中断演练：--input 跑到“请提交你的结论”前直接结束输入",
+      "result": "进程正常退出（exit=0），未产生半截归档；随后 --history 仍能列出前序归档，归档数=1（原子写生效）"
+    },
+    {
+      "step": 7,
+      "action": "python -m revagent --reset 后 --status",
+      "result": "已清除 1 份会话归档；sessions=0, samples=2；data/reset.log 追加时间戳 2026-11-27T12:15:34.883733+08:00"
+    },
+    {
+      "step": 8,
+      "action": "可选：python -m unittest discover -s eval",
+      "result": "Ran 42 tests, OK"
+    }
+  ],
+  "timing": {
+    "clone_seconds": 1.94,
+    "setup_seconds": 0.16,
+    "first_practice_seconds": 0.11,
+    "setup_plus_first_practice_seconds": 0.27,
+    "total_drill_seconds": 3.09,
+    "threshold": "30 分钟内完成环境搭建并跑通首次练习",
+    "verdict": "远低于阈值（交接包可直接照 release/README.md 复现）"
+  },
+  "checks": [
+    {
+      "id": "NF-03-①",
+      "assert": "30 分钟内完成环境搭建并跑通首次练习",
+      "observed": "环境搭建 0.16s + 首次练习 0.11s = 0.27s（含克隆整段 3.09s）",
+      "result": "pass"
+    },
+    {
+      "id": "NF-03-②",
+      "assert": "--reset / --status / --history 可用",
+      "observed": "三者均 exit=0，输出与 release/README.md 预期一致（samples=2、reset 清空归档并记账 reset.log）",
+      "result": "pass"
+    },
+    {
+      "id": "NF-03-③",
+      "assert": "历史会话可恢复",
+      "observed": "--history 能列出中断前后同一份归档；中断未破坏数据文件",
+      "result": "pass"
+    },
+    {
+      "id": "O6",
+      "assert": "交接包六项齐全（启动说明 / 种子账号 / API 检查 / 发布版本 / 重置方法 / 恢复演练）",
+      "observed": "release/README.md 六项均可用；本次演练即为恢复演练的实测记录",
+      "result": "pass"
+    }
+  ],
+  "anomalies": [
+    {
+      "what": "git clone 的 stderr 出现 msys sh.exe 的 fatal error（couldn't create signal pipe, Win32 error 5）",
+      "impact": "克隆 exit=0、仓库内容完整（HEAD 与远端一致），属本机 Git for Windows 在受限沙箱下调用 sh 的环境噪声，与项目代码无关；换到普通终端不会出现",
+      "handling": "记录在案，不改项目代码"
+    }
+  ],
+  "artifacts": {
+    "transcript": "evidence/runs/d3/t015-transcript.txt（本次演练完整输出）",
+    "cost": "evidence/runs/d2-1/cost.md（追加交接演练耗时）"
+  },
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）"
+}

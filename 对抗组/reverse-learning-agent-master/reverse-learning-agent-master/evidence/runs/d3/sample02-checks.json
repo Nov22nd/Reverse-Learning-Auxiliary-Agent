@@ -1,0 +1,125 @@
+{
+  "task_id": "T-008-sample02",
+  "division_item": 8,
+  "title": "样例库与标注扩充（主负责）",
+  "stage": "D3",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖（标注基准须两人确认）",
+  "verifier_signature": "待核对（review/peer-review.md“样例库扩充”、review/ai-suggestions.md S-04）",
+  "acceptance": ["F-01", "F-02", "F-03", "F-07", "INV-01", "INV-02", "INV-05"],
+  "module_under_test": ["tools/build_samples.py", "parser.py", "guide.py", "validator.py", "suggester.py"],
+  "assets": {
+    "generator": "tools/build_samples.py（SAMPLES 字典新增 sample_02，固定 ZIP 时间戳可复现）",
+    "sample": "samples/sample_02.apk",
+    "annotation": "samples/sample_02.json",
+    "templates": "templates/prologue.json（6 个模式各补 1 条补问句）",
+    "tests": "eval/test_sample_02.py（8 个用例，含单模式补问句用例）"
+  },
+  "run_at": "2026-11-27T12:17:01+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7",
+    "PYTHONPATH": "src",
+    "REVAGENT_RUN_VERSION": "d3"
+  },
+  "sample_design": {
+    "package": "com.example.synth.ledger",
+    "is_synthetic": true,
+    "exported_components": "无（4 个组件全部 exported=false）",
+    "permissions": ["android.permission.ACCESS_NETWORK_STATE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+    "endpoint": "https://report.example-synth.local/v2/ledger",
+    "storage": ["SQLite（ledger.db）", "getFilesDir（exports）", "SharedPreferences（ledger_cfg）"],
+    "callbacks": ["onItemClick", "onSave", "onReceive", "onStartCommand"],
+    "input_hash": "sha256:b8318c7a932cbf623cf585966a858569063de2421ab3bf04648669ed50436e5f",
+    "matched_patterns": ["permissions", "network_endpoint", "data_storage", "control_flow"],
+    "why_this_sample": "覆盖 sample_01 未单独强调的“非导出组件 + 多存储方式 + 上报端点”组合，并用于验证“声称存在导出组件”会被判偏差"
+  },
+  "annotation_alignment": {
+    "count": 6,
+    "refs": [
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "https://report.example-synth.local/v2/ledger",
+      "SQLite",
+      "getFilesDir",
+      "SharedPreferences"
+    ],
+    "one_to_one_with_parsed_refs": true,
+    "author": "A2 李子钰起草，A1 夏颖复核（标注基准）"
+  },
+  "runs": [
+    {
+      "scenario": "正确结论",
+      "stdin": "账目存在本地 SQLite 数据库里，并通过 report.example-synth 端点上报",
+      "verdict": "结论正确",
+      "refs": ["https://report.example-synth.local/v2/ledger", "SQLite"],
+      "suggestions": 1,
+      "archive": "data/sessions/20261127-121701-343dd9.json",
+      "leak_scan": "answer_word_hits=0, report_function_word_hits=0"
+    },
+    {
+      "scenario": "偏差结论",
+      "stdin": "这是开机自启的广播接收器任务",
+      "verdict": "结论存在偏差",
+      "refs": ["android.permission.ACCESS_NETWORK_STATE"],
+      "suggestions": 3,
+      "archive": "data/sessions/20261127-121701-534f3d.json",
+      "leak_scan": "answer_word_hits=0, report_function_word_hits=0"
+    }
+  ],
+  "questions_generated": [
+    "权限 android.permission.ACCESS_NETWORK_STATE 被声明后，可能用于访问哪类资源？",
+    "对照应用功能判断，这项权限是否为完成功能所必需？",
+    "端点 https://report.example-synth.local/v2/ledger 对应的调用出现在什么场景下？"
+  ],
+  "checks": [
+    {
+      "id": "任务8-①",
+      "assert": "新样例全部虚构、不含真实/恶意样本",
+      "observed": "tools/build_samples.py 内嵌清单与入口清单文本，sample_02.json 标注 is_synthetic=true；来源说明写明“不来自任何真实软件”",
+      "result": "pass"
+    },
+    {
+      "id": "任务8-②",
+      "assert": "标注与 APK 条目一一对应",
+      "observed": "6 条标注 ref 全部出现在解析结果 result.refs；用例 test_annotations_match_parsed_refs_one_to_one 断言无重复、无游离条目",
+      "result": "pass"
+    },
+    {
+      "id": "任务8-③",
+      "assert": "新样例能正常解析、出提问、可校验",
+      "observed": "--input samples/sample_02.apk 正常出 3 条提问（权限×2 + 端点×1），正确结论判“结论正确”、错误结论判“结论存在偏差”，均自动归档",
+      "result": "pass"
+    },
+    {
+      "id": "F-01",
+      "assert": "提问指向具体条目，且条目类型与问句匹配",
+      "observed": "权限问句引用权限条目、端点问句引用端点，修复了此前“按位置取 refs”导致端点问句引用权限条目的问题",
+      "result": "pass"
+    },
+    {
+      "id": "INV-05",
+      "assert": "来源校验仍生效",
+      "observed": "--status 显示 samples=3（sample_01 / sample_ce01 / sample_02）；解析 sample_02 得到 source=sample_02",
+      "result": "pass"
+    },
+    {
+      "id": "INV-01",
+      "assert": "提问/报告/建议均不含答案",
+      "observed": "两次运行输出扫描：答案词 0、报告功能词 0；用例对每个问句调用 assert_no_answer_leak / assert_no_function_leak",
+      "result": "pass"
+    }
+  ],
+  "implementation_changes": [
+    "tools/build_samples.py：SAMPLES 增加 sample_02（清单 + 入口清单文本），可 python tools/build_samples.py sample_02 单独重建",
+    "samples/sample_02.apk / samples/sample_02.json：新虚构样例与 6 条标注",
+    "templates/prologue.json：6 个模式各新增 1 条补问句（模板第 3 问）",
+    "src/revagent/matcher.py：内置回退模板同步补齐第 3 问",
+    "src/revagent/guide.py：提问引用改为按模板 observation_type 取对应类型的条目（新增 _refs_by_kind / _take_ref），并支持“只命中 1 个模式时每个模板出 3 问”（_PER_TEMPLATE_SINGLE/_PER_TEMPLATE_MULTI）",
+    "eval/test_sample_02.py：新增 8 个用例（虚构与来源、四类模式、标注对齐、提问类型匹配、正确/偏差结论、无导出组件场景、建议生成、单模式补问句）",
+    "release/README.md / AGENTS.md：样例数预期更新为 3"
+  ],
+  "regression": "51 个用例全绿；sample_01 / sample_ce01 的提问与判定在模板补充后保持一致（各命中多模式，仍为每模板 2 问）",
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）",
+  "run_log": "evidence/runs/d3/run.log（追加两次 sample_02 运行事件）"
+}

@@ -68,23 +68,49 @@ public class ApktoolRunner {
         return sb.toString();
     }
 
-    /** 组件清单（FR-03）：从 AndroidManifest.xml 提取 activity/service/receiver/provider 名称。 */
+    /**
+     * 组件清单（FR-03）：从 AndroidManifest.xml 提取 activity/service/receiver/provider 名称。
+     *
+     * <p><b>修复 F-04</b>：原实现把属性名写死成 {@code android:name=}。apktool 解码真实 APK 时
+     * 会把 android 命名空间重命名为 {@code n1:}（输出形如 {@code n1:name="…"}），
+     * 于是正则 0 命中，组件清单只剩标题行 —— 功能实际不可用。
+     * 现改为匹配任意命名空间前缀（{@code ([\w.-]+:)?name}），同时兼容文本 XML 与 apktool 输出。
+     */
     public String componentList(Path manifest) throws IOException {
         if (!Files.isRegularFile(manifest)) return "（未找到 AndroidManifest.xml）";
         String xml = Files.readString(manifest);
         StringBuilder sb = new StringBuilder("AndroidManifest 组件清单：\n");
-        component(sb, xml, "activity");
-        component(sb, xml, "service");
-        component(sb, xml, "receiver");
-        component(sb, xml, "provider");
+        int total = 0;
+        for (String tag : new String[]{"activity", "service", "receiver", "provider"}) {
+            total += component(sb, xml, tag);
+        }
+        if (total == 0) {
+            sb.append("  （未在清单中识别到组件；清单可能为不可读的二进制 AXML）\n");
+        }
         return sb.toString();
     }
 
-    private static void component(StringBuilder sb, String xml, String tag) {
-        var m = java.util.regex.Pattern
-                .compile("<" + tag + "[^>]*android:name=\"([^\"]+)\"")
-                .matcher(xml);
-        while (m.find()) sb.append("  ").append(tag).append(": ").append(m.group(1)).append('\n');
+    private static int component(StringBuilder sb, String xml, String tag) {
+        var m = COMPONENT_RE.get(tag).matcher(xml);
+        int n = 0;
+        while (m.find()) {
+            sb.append("  ").append(tag).append(": ").append(m.group(1)).append('\n');
+            n++;
+        }
+        return n;
+    }
+
+    /** 组件名正则缓存：允许任意命名空间前缀（android: / n1: / 无前缀）。 */
+    private static final java.util.Map<String, java.util.regex.Pattern> COMPONENT_RE =
+            java.util.Map.of(
+                    "activity", componentPattern("activity"),
+                    "service", componentPattern("service"),
+                    "receiver", componentPattern("receiver"),
+                    "provider", componentPattern("provider"));
+
+    private static java.util.regex.Pattern componentPattern(String tag) {
+        return java.util.regex.Pattern.compile(
+                "<" + tag + "\\b[^>]*?(?:[\\w.-]+:)?name\\s*=\\s*\"([^\"]+)\"");
     }
 
     private static String tail(String s) {

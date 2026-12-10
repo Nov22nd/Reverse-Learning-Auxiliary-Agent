@@ -1,0 +1,151 @@
+{
+  "repo": "D:\\develop\\git\\WebAgentHomework\\Reverse-Learning-Auxiliary-Agent",
+  "stats": {
+    "py_files": 3,
+    "java_files": 38,
+    "doc_files": 45
+  },
+  "counts": {
+    "P0": 0,
+    "P1": 15,
+    "P2": 0
+  },
+  "findings": [
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "README.md",
+      "line": 21,
+      "message": "交付物中残留 3 处 EXAMPLE 占位（首行 21），课程明确禁止",
+      "evidence": "| review/ | O1/O4/O5/O7 + 互审 + 签署（运行后填真实记录，EXAMPLE 行需替换） |"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "实施路线图.md",
+      "line": 76,
+      "message": "交付物中残留 1 处 EXAMPLE 占位（首行 76），课程明确禁止",
+      "evidence": "| 7.3 | ★ 全库 EXAMPLE → 真实记录的最终替换检查 | 你 | 无虚构数据 |"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "目录总览.md",
+      "line": 58,
+      "message": "交付物中残留 1 处 EXAMPLE 占位（首行 58），课程明确禁止",
+      "evidence": "│   ├── version_manifest.json        版本清单模板（EXAMPLE 值）                         [已完成]"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "项目方案v2.md",
+      "line": 3,
+      "message": "交付物中残留 6 处 EXAMPLE 占位（首行 3），课程明确禁止",
+      "evidence": "> 修订说明：v2 修正了 v1 中的架构矛盾、意图过滤缺陷、状态机不一致、指标不可测、预填虚构数据等问题。全文涉及示例数据处均标注 **EXAMPLE**，正式交付时必须替换为真实记录。"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "audit/README.md",
+      "line": 76,
+      "message": "交付物中残留 2 处 EXAMPLE 占位（首行 76），课程明确禁止",
+      "evidence": "| D7 | `example-placeholder-in-deliverable` | 交付物残留 `EXAMPLE` 占位 | 编造测试数据 |"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "audit/改造对照总表.md",
+      "line": 72,
+      "message": "交付物中残留 4 处 EXAMPLE 占位（首行 72），课程明确禁止",
+      "evidence": "| **核心代码占比极低** | **存在** | 改造前：Java 生产代码 35 个文件；`review/`+`evidence/`+`eval/` 全篇 EXAMPLE 模板 | ① 本轮新增 2 个生产类修复 + 19 个回归用例；② `forge_scan` 把\"文档-代码脱节\"量化 | `forge_sca"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "audit/需求基线冻结清单.md",
+      "line": 66,
+      "message": "交付物中残留 1 处 EXAMPLE 占位（首行 66），课程明确禁止",
+      "evidence": "| RED-10 | 文档中所有示例数据必须标注 EXAMPLE，**评测记录必须是真实运行结果** | 交付前全库 `EXAMPLE` 计数须为 0（或仅存于明确标注的模板文件） |"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "evidence/inconclusive_list.md",
+      "line": 8,
+      "message": "交付物中残留 3 处 EXAMPLE 占位（首行 8），课程明确禁止",
+      "evidence": "| EXAMPLE 1 | run_20260410_002 | teach01-proguard | TOOL_FAILURE | 合理（baksmali 超时） | 提升 Docker 超时至 180s，重测 |"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "evidence/failures/README.md",
+      "line": 19,
+      "message": "交付物中残留 8 处 EXAMPLE 占位（首行 19），课程明确禁止",
+      "evidence": "## EXAMPLE（示意格式，交付时替换为真实记录）"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "release/recovery_test.md",
+      "line": 6,
+      "message": "交付物中残留 7 处 EXAMPLE 占位（首行 6），课程明确禁止",
+      "evidence": "## 测试记录（EXAMPLE 行，执行后替换）"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "release/RUNNING.md",
+      "line": 156,
+      "message": "交付物中残留 1 处 EXAMPLE 占位（首行 156），课程明确禁止",
+      "evidence": "| K-02 | 全库 `EXAMPLE` 占位未替换（14 个文件） | 课程红线，须人工替换真实记录 | 已知未修复 |"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "review/change_proposal.md",
+      "line": 10,
+      "message": "交付物中残留 1 处 EXAMPLE 占位（首行 10），课程明确禁止",
+      "evidence": "- **业务理由**：L0/L1 上线后 audit 日志显示存在双方都不确定的边界 query（EXAMPLE："
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "review/finding_log.md",
+      "line": 26,
+      "message": "交付物中残留 5 处 EXAMPLE 占位（首行 26），课程明确禁止",
+      "evidence": "| EXAMPLE 1 | 2026-04-02 | 人工抽查 | teach03 函数解释 | 引用行号超出片段范围 | 中 | Stage4 行号切分 off-by-one | 修复切分逻辑 | R07 | EXAMPLE fixed |"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "review/rejection_log.md",
+      "line": 5,
+      "message": "交付物中残留 5 处 EXAMPLE 占位（首行 5），课程明确禁止",
+      "evidence": "> 模板中的行均为 EXAMPLE（示意格式），交付时必须替换为真实记录；"
+    },
+    {
+      "rule": "D7",
+      "check": "example-placeholder-in-deliverable",
+      "severity": "P1",
+      "file": "review/signoff.md",
+      "line": 7,
+      "message": "交付物中残留 2 处 EXAMPLE 占位（首行 7），课程明确禁止",
+      "evidence": "> ④ 全库 EXAMPLE 已替换为真实记录；"
+    }
+  ],
+  "waived": []
+}

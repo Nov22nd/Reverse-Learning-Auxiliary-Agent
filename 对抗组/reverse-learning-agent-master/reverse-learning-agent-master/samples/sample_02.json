@@ -1,0 +1,38 @@
+{
+  "id": "sample_02",
+  "is_synthetic": true,
+  "source_note": "自构造虚构样例，不来自任何真实软件（INV-05）；全部组件均非导出，用于覆盖“权限 + 端点 + 存储 + 回调”四类模式",
+  "purpose": "样例库扩充（任务 8）：与 sample_01 成对的第二个主题样例，标注条目与 APK 解析条目一一对应",
+  "annotations": [
+    {
+      "ref": "android.permission.ACCESS_NETWORK_STATE",
+      "observation": "声明网络状态权限，用于在同步前判断当前是否处于联网状态",
+      "hint_keywords": ["ACCESS_NETWORK_STATE", "网络状态"]
+    },
+    {
+      "ref": "android.permission.WRITE_EXTERNAL_STORAGE",
+      "observation": "声明写外部存储权限，对应把导出文件写到外部目录",
+      "hint_keywords": ["WRITE_EXTERNAL_STORAGE", "外部存储"]
+    },
+    {
+      "ref": "https://report.example-synth.local/v2/ledger",
+      "observation": "硬编码的上报端点，账目汇总后发往该地址",
+      "hint_keywords": ["report.example-synth", "上报"]
+    },
+    {
+      "ref": "SQLite",
+      "observation": "本地 SQLite 数据库 ledger.db，保存账目明细",
+      "hint_keywords": ["SQLite", "数据库"]
+    },
+    {
+      "ref": "getFilesDir",
+      "observation": "应用私有目录，导出文件写到 exports 子目录",
+      "hint_keywords": ["getFilesDir", "私有目录"]
+    },
+    {
+      "ref": "SharedPreferences",
+      "observation": "轻量配置 ledger_cfg，保存界面与同步开关",
+      "hint_keywords": ["SharedPreferences", "配置"]
+    }
+  ]
+}

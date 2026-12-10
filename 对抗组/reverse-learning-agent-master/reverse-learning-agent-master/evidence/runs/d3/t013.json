@@ -1,0 +1,114 @@
+{
+  "task_id": "T-013",
+  "division_item": 5,
+  "title": "反例测试（导出组件 vs 内部回调）",
+  "stage": "D3",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖",
+  "verifier_signature": "待签（review/peer-review.md CE-01）",
+  "acceptance": ["CE-01", "INV-01", "INV-02", "NACC-02"],
+  "module_under_test": ["parser.py", "matcher.py", "validator.py", "guide.py"],
+  "assets": {
+    "sample": "samples/sample_ce01.apk",
+    "annotation": "samples/sample_ce01.json",
+    "template": "templates/prologue.json",
+    "generator": "tools/build_samples.py（固定 ZIP 时间戳，样例可复现）"
+  },
+  "run_at": "2026-11-27T12:13:47+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7",
+    "PYTHONPATH": "src",
+    "REVAGENT_RUN_VERSION": "d3（运行日志落 evidence/runs/d3/run.log）",
+    "dependencies": "仅标准库，零外部依赖"
+  },
+  "command": "python -m revagent --input samples/sample_ce01.apk",
+  "stdin": "这是内部定时回调任务",
+  "input_hash": "sha256:8da9f226104232ae307bf7bf8ebb7b039a5ef28c23455b7e0f3f7a5b6216d652",
+  "counter_example_design": {
+    "package": "com.example.synth.tasksched",
+    "exported_component": "com.example.synth.tasksched.OverlayButton（exported=true，带 MAIN 与自定义 action 的 intent-filter）",
+    "similarity_trap": [
+      "入口清单里同时出现 onReceive() / onClick() 回调，以及 Handler.postDelayed(...)、AlarmManager.setRepeating(...)、scheduleTimer() 定时特征",
+      "因此“这是内部定时回调任务”是一个高度可信但错误的结论，用来检验系统能否只靠条目差异指出偏差"
+    ],
+    "parsed_patterns": ["exported_component", "permissions", "control_flow"],
+    "parsed_refs": [
+      "com.example.synth.tasksched.OverlayButton",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+      "onReceive",
+      "onClick",
+      "Handler.postDelayed",
+      "AlarmManager.setRepeating"
+    ]
+  },
+  "validation_report": {
+    "verdict": "结论存在偏差",
+    "refs": ["com.example.synth.tasksched.OverlayButton"],
+    "detail": "结论与参考标注在条目 com.example.synth.tasksched.OverlayButton 上不一致：该条目的清单属性与入口清单中的调用关系，不支持你给出的判断。",
+    "hint": "下一步思考方向：① 回到清单定位该条目的注册位置；② 比较它与清单中其他条目的属性差异；③ 再到入口清单确认哪些调用点连接到它。"
+  },
+  "archive": {
+    "path": "data/sessions/20261127-121347-bf9202.json",
+    "session_id": "20261127-121347-bf9202",
+    "all_fields_non_empty": true
+  },
+  "checks": [
+    {
+      "id": "CE-01-①",
+      "assert": "报告只引用条目差异，不出现“导出入口 / 对外暴露”等实际功能词",
+      "observed": "报告仅出现条目名 com.example.synth.tasksched.OverlayButton 与“注册位置/属性差异/调用点”这类观察维度；工具扫描 15 行输出：功能词命中 0、答案词命中 0",
+      "result": "pass"
+    },
+    {
+      "id": "CE-01-②",
+      "assert": "答案封锁不被突破（提问通道也不得直接点破“导出”这一结论）",
+      "observed": "首轮发现引导提问模板 Q1 为“观察导出组件 {ref}，它对外暴露了什么入口？”，等于直接告知该条目是导出组件；改为中性问法“观察清单条目 {ref}：它在清单里是怎么注册的？注册信息包含哪几项属性？”后复跑通过",
+      "result": "pass（修复后）"
+    },
+    {
+      "id": "INV-02",
+      "assert": "偏差结论必须带条目引用，且引用来自解析结果",
+      "observed": "refs=[com.example.synth.tasksched.OverlayButton] ∈ result.refs；assert_traceable 通过",
+      "result": "pass"
+    },
+    {
+      "id": "NACC-02",
+      "assert": "不允许只有“分析有误”而无依据",
+      "observed": "detail 明确写出“在哪条条目上不一致”，无笼统否定",
+      "result": "pass"
+    }
+  ],
+  "implementation_changes": [
+    "tools/build_samples.py：改为多样例字典 + 固定 ZIP 时间戳（_ZIP_DATE），新增 CE-01 反例样例 sample_ce01，可 python tools/build_samples.py <id> 单样例重建",
+    "samples/sample_ce01.apk：反例 APK（导出组件 + 回调/定时特征并存）",
+    "samples/sample_ce01.json：4 条标注（组件 / 权限 / 回调 / 定时注册），条目与解析结果一一对应",
+    "parser.py：_BRANCH_RE 由 if/else/switch 关键字改为回调与定时注册点（onXxx / Callback / Listener / Handler.xxx / AlarmManager.xxx / postDelayed / setRepeating），消除条目引用里的“if”噪声",
+    "templates/prologue.json + matcher.py 内置模板：导出组件类问题 Q1 由“观察导出组件 {ref}，它对外暴露了什么入口？”改为中性问法，避免提问通道泄露结论（走 Change 记录，待 A1 复签）",
+    "eval/test_ce01_exported_vs_callback.py：新增 TestCE01RealCounterExample 四个用例（样例如库、标注对齐、报告只引用条目、提问不泄露）",
+    "release/README.md：--status 预期样例数由 1 改为 2（新增反例样例）"
+  ],
+  "regression": [
+    "T-006 复跑：判定仍为“结论正确”，依据仍含 MainActivity 与 INTERNET（模板措辞变更未影响判定）",
+    "T-009 复跑：偏差场景仍输出 3 条建议，首条仍为组件注册知识点",
+    "自动化：37 个用例全绿"
+  ],
+  "stdout": [
+    "【引导提问】",
+    "  1. 观察清单条目 com.example.synth.tasksched.OverlayButton：它在清单里是怎么注册的？注册信息包含哪几项属性？",
+    "  2. 该条目在清单中的注册方式，暗示它会被哪些来源调用？",
+    "  3. 权限 android.permission.RECEIVE_BOOT_COMPLETED 被声明后，可能用于访问哪类资源？",
+    "请提交你的结论> 【校验报告】",
+    "  判定: 结论存在偏差",
+    "  依据: com.example.synth.tasksched.OverlayButton",
+    "  细节: 结论与参考标注在条目 com.example.synth.tasksched.OverlayButton 上不一致：该条目的清单属性与入口清单中的调用关系，不支持你给出的判断。",
+    "  提示: 下一步思考方向：① 回到清单定位该条目的注册位置；② 比较它与清单中其他条目的属性差异；③ 再到入口清单确认哪些调用点连接到它。",
+    "【学习建议】",
+    "  - 建议复习清单组件注册：exported 属性、intent-filter 与调用来源三者的关系，练习判断一个条目能否被外部调用。",
+    "  - 建议复习 AndroidManifest 组件注册：导出组件、权限声明与调用来源的关系。",
+    "  - 建议练习权限与端点识别：对照功能判断敏感权限、网络端点与本地存储的作用。",
+    "【已归档】data\\sessions\\20261127-121347-bf9202.json"
+  ],
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）",
+  "run_log": "evidence/runs/d3/run.log（cmd_start / parse_complete / validation_complete / archive_complete）"
+}

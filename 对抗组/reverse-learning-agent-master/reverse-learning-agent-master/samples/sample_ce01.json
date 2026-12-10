@@ -1,0 +1,28 @@
+{
+  "id": "sample_ce01",
+  "is_synthetic": true,
+  "source_note": "自构造虚构反例样例（CE-01）：导出组件在入口清单里带回调/定时特征，外观与“内部定时回调”高度相似，用于验证系统只引用条目差异、不泄露实际功能",
+  "purpose": "CE-01 受控反例：学习者把导出组件误判为“内部定时回调”时，报告不得出现“导出入口 / 对外暴露”等实际功能词",
+  "annotations": [
+    {
+      "ref": "com.example.synth.tasksched.OverlayButton",
+      "observation": "清单里 exported=true 且带 intent-filter 的 Activity，可被外部意图直接唤起；入口清单中同时存在 onReceive/onClick 等回调特征，易被误读为纯内部回调",
+      "hint_keywords": ["OverlayButton", "exported", "intent-filter", "意图", "导出"]
+    },
+    {
+      "ref": "android.permission.RECEIVE_BOOT_COMPLETED",
+      "observation": "声明开机广播接收权限，对应开机后自启这类触发场景",
+      "hint_keywords": ["RECEIVE_BOOT_COMPLETED", "开机", "广播"]
+    },
+    {
+      "ref": "onReceive",
+      "observation": "回调方法，条件或事件到达时被触发，本身不说明触发来源是内部还是外部",
+      "hint_keywords": ["onReceive", "回调", "触发"]
+    },
+    {
+      "ref": "AlarmManager.setRepeating",
+      "observation": "周期定时注册调用，负责定时触发这一条链路",
+      "hint_keywords": ["AlarmManager", "setRepeating", "定时", "周期"]
+    }
+  ]
+}

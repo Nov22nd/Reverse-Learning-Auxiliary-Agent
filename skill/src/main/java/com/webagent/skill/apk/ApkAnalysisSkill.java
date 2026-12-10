@@ -149,6 +149,8 @@ public class ApkAnalysisSkill implements Contracts.SkillContract {
             out.setLearningNote(exp.learningNote());
             out.setInjectionSuspected(exp.injectionSuspected());
             out.setTarget(candidates.get(0).method().className() + "#" + candidates.get(0).method().name());
+            // 把 Stage 4 片段交给输出，供 PostGate Q2 做独立回验（此前未带出，导致 Q2 无基准）
+            out.addFragments(fragments);
 
             // Stage 6 回验：LLM references 必须落在片段内
             var vr = verifier.verify(exp.explanation() + "\n" + exp.pseudocode(), fragments);
@@ -194,12 +196,18 @@ public class ApkAnalysisSkill implements Contracts.SkillContract {
     // ---------- FR-06：字符串检索 ----------
     private void fillStringSearch(Contracts.SkillOutput out, Contracts.AnalysisRequest req, Path indexDb) throws Exception {
         try (Connection c = indexer.open(indexDb)) {
+            // 修复 F-03：此前用 `toks.get(toks.size()-1)` 取"最后一个词元"当关键词，
+            // 中文问句「字符串 864209 出现在哪里」会取到"出现在哪里"，LIKE 必然 0 命中，
+            // 于是把本来能查到的常量判成 NO_CANDIDATE —— 检索功能形同失效。
+            // 现改为按"字面量特征"挑关键词：优先含数字/符号/下划线/连字符的 token
+            // （教学样本里的常量几乎都长这样），其次取最长的英文 token，最后才回退整句。
             List<String> toks = Locator.keywords(req.query());
-            String kw = toks.isEmpty() ? req.query().trim() : toks.get(toks.size() - 1);
+            String kw = Locator.pickLiteralKeyword(toks, req.query());
             var hits = indexer.findByString(c, "%" + Locator.escapeLike(kw) + "%");
             if (hits.isEmpty()) {
                 out.downgrade(Contracts.Status.UNCERTAIN, Contracts.ReasonCode.NO_CANDIDATE);
-                out.setExplanation("索引中未找到包含 \"" + kw + "\" 的字符串常量。");
+                out.setExplanation("索引中未找到包含 \"" + kw + "\" 的字符串常量。"
+                        + "请直接给出要查的常量字面量（如 864209、https://… 、campus-locker）。");
                 out.setStepsUsed(1);
                 return;
             }

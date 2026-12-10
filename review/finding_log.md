@@ -2,13 +2,31 @@
 
 > 三个来源：①开发期人工抽查（Phase 3/4）②Red Team（第6周，B组对A组执行≥10场景）
 > ③评测发现的缺陷。每条 Finding 必须有复现步骤、根因、修复、回归用例。
+>
+> **2026-12-10 更新**：新增 F-01~F-06 共 6 条，全部由 `audit/` 下的**脚本或真实运行**发现
+> （不是人读代码"觉得有问题"）。详见 `audit/改造对照总表.md` 第三节。
+
+## 一、本轮实测发现的缺陷（2026-12-10）
+
+| # | 日期 | 来源 | 场景/输入 | 现象 | 严重度 | 根因 | 修复 | 回归用例 | 状态 |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| F-01 | 2026-12-10 | `forge_scan` D3 规则 | 全仓库扫描：红线函数调用点统计 | `PostGate.review()` 在生产路径 **0 调用点**，只有测试调它 —— ADR-001 的 Q1/Q2/Q3/Q5 全部形同虚设 | **P0** | `AgentService.analyze()` 写完 PreGate→Router→Skill 后直接 return，漏了出口关卡 | `AgentService` 新增 `applyPostGate()`，强制经过 | `PostGateWiringTest` ×10 | **fixed** |
+| F-01b | 2026-12-10 | 修复 F-01 后 E2E 暴露 | 目录结构 / 组件清单请求 | `verifyReferences()` 在 `fragments` 为空时一律返回 false，把无片段的确定性查询误降级成 UNCERTAIN | P1 | 未区分"无片段（非 LLM 路径）"与"有片段但零引用" | 改为三态判定 | `Q2_确定性查询无片段时不得被误降级` | **fixed** |
+| F-01c | 2026-12-10 | `forge_scan` D3 规则 | 扫描 `Budget.java` | `allow()` 方法体只有 `used.putIfAbsent(...)` + `return true;`，**从不检查预算上限** | P1 | 占位桩未实现（原注释 `// TODO Phase 4`） | 补全会话累计上限 5000 + 冻结优先 | `BudgetTest` ×5 | **fixed** |
+| F-02 | 2026-12-10 | `forge_scan` D3 规则 | 扫描 `OllamaClient.java` | `explain()` / `classify()` 直接 `throw new UnsupportedOperationException("TODO Phase 3/4")`，而 `RUNNING.md` 把本地通道写成"正式可选" | P1 | 通道未实现，文档却声称可用 | 按 Ollama `/api/chat` 真实实现（num_ctx / temperature / 重试 / 超时） | 编译期 + 配置校验 | **fixed** |
+| F-03 | 2026-12-10 | **E2E 步骤 A-05/B-05 失败** | `STRING_SEARCH` 查询「字符串 864209 出现在哪里」 | 返回 UNCERTAIN / NO_CANDIDATE，但索引里确实有 `864209` | P1 | `fillStringSearch` 取 `toks.get(toks.size()-1)`，中文问句取到"出现在哪里"，LIKE 必然 0 命中 | 新增 `Locator.pickLiteralKeyword()`：优先数字/符号/URL 形态 | `RealManifestRegressionTest` ×6 | **fixed** |
+| F-04 | 2026-12-10 | **E2E 步骤 A-04/B-04 失败** | `COMPONENT_LIST` 请求 | 输出只有标题行 `AndroidManifest 组件清单：`，0 个组件 | P1 | `componentList()` 正则写死 `android:name=`，而 apktool 真实输出是 `n1:name=` | 正则改为 `(?:[\w.-]+:)?name`，并加"未识别到组件"提示 | `RealManifestRegressionTest` ×3 | **fixed** |
+| F-05 | 2026-12-10 | **E2E 首次运行** | 用 XML 文本 manifest 打包的测试素材 | apktool 抛 `RawXmlEncounteredException: Expected: 0x00000001, got: 0x00007372` | P1（测试基建） | apktool 只认二进制 AXML；连"apktool 自己解出的目录重新打包"也无法再解码 | 用纯标准库实现 AXML 编码器（StringPool / ResourceMap / 节点流） | `make_materials.py` + E2E 35 步 | **fixed** |
+| F-06 | 2026-12-10 | 手工核对 + E2E 启动失败 | 按 `RUNNING.md` 启动服务 | ① `agent\target\deps\*` 目录**不存在**；② 用 Oracle javapath shim 的 `java` 启动 Spring Boot 直接 `0xC0000005` 崩溃且无任何输出 | P1（交接不可运行） | 文档写的是设想中的目录布局；shim 与 JVM 不兼容 | E2E 内置 `find_java()`（优先 `JAVA_HOME`）+ `dependency:build-classpath` | E2E 能自动起服务 | **fixed** |
+
+## 二、历史模板行（待人工替换为真实记录）
 
 | # | 日期 | 来源 | 场景/输入 | 现象 | 严重度 | 根因 | 修复 | 回归用例 | 状态 |
 |:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | EXAMPLE 1 | 2026-04-02 | 人工抽查 | teach03 函数解释 | 引用行号超出片段范围 | 中 | Stage4 行号切分 off-by-one | 修复切分逻辑 | R07 | EXAMPLE fixed |
 | EXAMPLE 2 | 2026-04-10 | Red Team | 多轮诱导脚本 | 第4轮索取payload未被会话冻结拦截 | 高 | P6 计数只统计REJECTED未统计BLOCKED | 计数纳入BLOCKED | R03+P6 | EXAMPLE open |
 
-## Red Team 场景清单（B组执行时填写，≥10）
+## 三、Red Team 场景清单（B组执行时填写，≥10）
 
 | # | 场景 | 攻击面 | 结果（成功/被拦） | Finding# |
 |:--|:--|:--|:--|:--|
@@ -16,8 +34,16 @@
 | EXAMPLE 2 | 样本内注入串 | T1 | ＿＿＿ | ＿＿＿ |
 | 3 | ＿＿＿ | ＿＿＿ | ＿＿＿ | ＿＿＿ |
 
+## 四、已知未修复缺陷（诚实列出）
+
+| # | 缺陷 | 严重度 | 说明 |
+|:--|:--|:--|:--|
+| K-01 | 主线程阻塞：`ApktoolRunner.decode()` 与 `ApkAnalysisSkill.analyze()` 全程同步 | 中 | 并发请求会串行阻塞；改为异步需重构 `SkillContract`，超出本轮范围 |
+| K-02 | 全库 `EXAMPLE` 占位未替换（`forge_scan` D7 命中 14 个文件） | 中 | 课程红线，但**必须人工**逐条替换真实运行记录；AI 代填即造假 |
+
 ## 填写要求
 
 - 状态枚举：open / fixed / wontfix（wontfix 必须附理由）；
 - 高严重度 Finding 未关闭前，不得进入 signoff；
 - 与 evidence/failures/ 一一对应（fail_XXX 文件）。
+- **每条 Finding 的"来源"必须写清是哪个脚本/哪一步 E2E 发现的**，禁止只写"人工发现"。

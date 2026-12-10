@@ -70,6 +70,8 @@ public final class Contracts {
         private String annotatedTreeMd;     // FR-09：注释树 Markdown（DIRECTORY_REWRITE）
         private boolean injectionSuspected;
         private final List<Reference> evidence = new ArrayList<>();
+        /** Stage 4 提取片段：Stage 6 / PostGate Q2 回验的比对基准（必须由 Skill 带出，否则 Q2 无依据）。 */
+        private final List<Fragment> fragments = new ArrayList<>();
         private ConfidenceBreakdown confidence;
         private boolean reviewRequired;
         private String traceId = "";
@@ -104,6 +106,9 @@ public final class Contracts {
         public void setInjectionSuspected(boolean v) { this.injectionSuspected = v; }
         public List<Reference> getEvidence() { return evidence; }
         public void addReference(Reference r) { evidence.add(r); }
+        /** Stage 4 片段（Q2 回验基准）。 */
+        public List<Fragment> getFragments() { return fragments; }
+        public void addFragments(List<Fragment> fs) { fragments.addAll(fs); }
         public ConfidenceBreakdown getConfidence() { return confidence; }
         public void setConfidence(ConfidenceBreakdown c) { this.confidence = c; }
         public boolean isReviewRequired() { return reviewRequired; }

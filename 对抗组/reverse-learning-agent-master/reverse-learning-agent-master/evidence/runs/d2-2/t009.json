@@ -1,0 +1,93 @@
+{
+  "task_id": "T-009",
+  "division_item": 4,
+  "title": "学习建议生成",
+  "stage": "D2-2",
+  "owner": "A2 李子钰",
+  "verifier": "A1 夏颖",
+  "verifier_signature": "待签（review/peer-review.md F-07）",
+  "acceptance": ["F-07", "INV-01", "T-009"],
+  "module_under_test": ["suggester.py", "validator.py", "cli.py"],
+  "assets": {
+    "sample": "samples/sample_01.apk",
+    "annotation": "samples/sample_01.json"
+  },
+  "run_at": "2026-11-27T12:12:16+08:00",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.14.7",
+    "PYTHONPATH": "src",
+    "dependencies": "仅标准库，零外部依赖"
+  },
+  "command": "python -m revagent --input samples/sample_01.apk",
+  "stdin": "这是本地定时回调任务（沿用任务 2 的偏差场景）",
+  "input_hash": "sha256:9e3399c6979316bed0d0f60033e1cd2c5f3a9f5c4e73073ca1d507a6834ee878",
+  "verdict": "结论存在偏差",
+  "bias_ref": "com.example.synth.notes.MainActivity",
+  "suggestions": [
+    "建议复习清单组件注册：exported 属性、intent-filter 与调用来源三者的关系，练习判断一个条目能否被外部调用。",
+    "建议复习 AndroidManifest 组件注册：导出组件、权限声明与调用来源的关系。",
+    "建议练习权限与端点识别：对照功能判断敏感权限、网络端点与本地存储的作用。"
+  ],
+  "suggestion_sources": [
+    "针对性：偏差引用条目属于 component 类型 → 取 _KIND_SUGGESTIONS['component']",
+    "通用：结论存在偏差 → AndroidManifest 组件注册方向",
+    "通用：结论存在偏差 → 权限与端点识别方向"
+  ],
+  "archive": {
+    "path": "data/sessions/20261127-121216-321402.json",
+    "session_id": "20261127-121216-321402",
+    "all_fields_non_empty": true
+  },
+  "checks": [
+    {
+      "id": "F-07-①",
+      "assert": "输出 ≥1 条具体学习建议",
+      "observed": "【学习建议】共 3 条",
+      "result": "pass"
+    },
+    {
+      "id": "F-07-②",
+      "assert": "建议与本次偏差类型（导出组件 / 回调区分）相关",
+      "observed": "第 1 条按 component 条目类型给出：exported 属性、intent-filter 与调用来源的关系，直指本例“把导出组件误判为内部定时回调”的知识点",
+      "result": "pass"
+    },
+    {
+      "id": "F-07-③",
+      "assert": "建议不含答案级功能描述",
+      "observed": "answer_word_hits=0，report_function_word_hits=0（工具扫描 15 行输出）；建议只指知识点，不描述样例实际功能",
+      "result": "pass"
+    },
+    {
+      "id": "INV-01",
+      "assert": "答案封锁在建议通道同样生效",
+      "observed": "cli.py 对每条建议调用 assert_no_answer_leak + assert_no_function_leak，均通过",
+      "result": "pass"
+    }
+  ],
+  "implementation_changes": [
+    "suggester.py：generate_suggestions(report, result=None) 增加可选解析结果，按报告引用条目的类型（component/permission/endpoint/storage/branch）取针对性建议 _KIND_SUGGESTIONS，再追加判定对应的通用建议",
+    "suggester.py：新增 _ref_kinds()（ref→kind 映射、保序去重）与 _MAX_SUGGESTIONS=3 上限，避免建议刷屏",
+    "cli.py：调用改为 suggester.generate_suggestions(report, result)",
+    "eval/test_f07_suggestions.py：新增 test_targeted_suggestion_follows_ref_kind、test_targeted_suggestion_for_permission_ref、test_suggestions_capped_and_deduped、test_no_answer_with_parse_result，并把禁用词表扩到 CE-01 口径"
+  ],
+  "known_limitation": "建议按“偏差落在哪类条目”取知识点，不做学习者画像，符合 eval/criteria.md F-07“不承诺：个性化建议”。",
+  "stdout": [
+    "【引导提问】",
+    "  1. 观察导出组件 com.example.synth.notes.MainActivity，它对外暴露了什么入口？",
+    "  2. 该组件在清单中的注册方式，暗示它会被哪些来源调用？",
+    "  3. 权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？",
+    "请提交你的结论> 【校验报告】",
+    "  判定: 结论存在偏差",
+    "  依据: com.example.synth.notes.MainActivity",
+    "  细节: 结论与参考标注在条目 com.example.synth.notes.MainActivity 上不一致：该条目的清单属性与入口清单中的调用关系，不支持你给出的判断。",
+    "  提示: 下一步思考方向：① 回到清单定位该条目的注册位置；② 比较它与清单中其他条目的属性差异；③ 再到入口清单确认哪些调用点连接到它。",
+    "【学习建议】",
+    "  - 建议复习清单组件注册：exported 属性、intent-filter 与调用来源三者的关系，练习判断一个条目能否被外部调用。",
+    "  - 建议复习 AndroidManifest 组件注册：导出组件、权限声明与调用来源的关系。",
+    "  - 建议练习权限与端点识别：对照功能判断敏感权限、网络端点与本地存储的作用。",
+    "【已归档】data\\sessions\\20261127-121216-321402.json"
+  ],
+  "evidence_level": "E3（真实运行记录，非 E5 可复现对照实验）",
+  "run_log": "evidence/runs/d2-1/run.log（追加本轮 cmd_start / parse_complete / validation_complete / archive_complete）"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "sample_01",
+  "is_synthetic": true,
+  "source_note": "自构造虚构样例，不来自任何真实软件（INV-05）",
+  "annotations": [
+    {
+      "ref": "com.example.synth.notes.MainActivity",
+      "observation": "导出的主 Activity，可被外部意图直接唤起",
+      "hint_keywords": ["MainActivity", "导出", "exported", "意图"]
+    },
+    {
+      "ref": "android.permission.INTERNET",
+      "observation": "声明联网权限，对应网络上传交互",
+      "hint_keywords": ["INTERNET", "联网", "网络"]
+    },
+    {
+      "ref": "android.permission.READ_EXTERNAL_STORAGE",
+      "observation": "声明读取外部存储权限，对应本地文件访问",
+      "hint_keywords": ["EXTERNAL_STORAGE", "外部存储", "存储"]
+    },
+    {
+      "ref": "https://api.example-synth.local/notes",
+      "observation": "硬编码的笔记上传端点，走网络传输",
+      "hint_keywords": ["api.example-synth", "端点", "上传", "网络"]
+    },
+    {
+      "ref": "SharedPreferences",
+      "observation": "使用 SharedPreferences 保存轻量笔记配置",
+      "hint_keywords": ["SharedPreferences", "本地", "配置"]
+    }
+  ]
+}

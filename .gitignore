@@ -23,3 +23,15 @@ build/
 Thumbs.db
 
 # 注意：skill/data/ 为反编译样本，按需保留提交，不在此忽略
+
+# ==== 运行时数据（白名单/会话/审计/索引，不提交）====
+agent/data/
+skill/data/work-*/
+skill/data/index-*.db
+audit/e2e/materials/_runtime_data/
+audit/e2e/materials/cp.txt
+audit/e2e/materials/server.log
+__pycache__/
+
+# 注意：skill/data/ 为反编译样本，按需保留提交，不在此忽略
+# 注意：audit/e2e/materials/*.apk 是端到端测试素材，必须提交（可复现）

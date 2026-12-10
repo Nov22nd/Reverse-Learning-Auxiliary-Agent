@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-12-10T15:04:09+0800",
+  "passed": true,
+  "results": [
+    {
+      "name": "1. 构建+单元测试",
+      "ok": true,
+      "detail": "共 48 个用例，失败 0",
+      "duration_s": 9.64
+    },
+    {
+      "name": "2. 需求基线校验",
+      "ok": true,
+      "detail": "基线完整、与代码一致、未漂移",
+      "duration_s": 0.2
+    },
+    {
+      "name": "3. 伪造检测",
+      "ok": true,
+      "detail": "自检通过；P0=0 P1=15 P2=0",
+      "duration_s": 2.67
+    },
+    {
+      "name": "4. 端到端全业务流程",
+      "ok": true,
+      "detail": "35/35 步通过",
+      "duration_s": 20.04
+    }
+  ]
+}

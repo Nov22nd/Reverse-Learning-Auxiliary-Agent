@@ -1,0 +1,99 @@
+===== T-015 交接演练 transcript =====
+开始时间: 2026-11-27T12:15:32+0800
+演练目录: D:\网安实训\.tmp\handover（干净目录，演练前不存在）
+
+--- 步骤1 克隆仓库 ---
+exit=0 0 [main] sh (17724) C:\Program Files\Git\usr\bin\sh.exe: *** fatal error - couldn't create signal pipe, Win32 error 5
+Stack trace:
+Frame         Function      Args
+0000005FF0D0  00021005FE8E (00021029477F, 00021026AB81, 000000000000, 0000005FA960) msys-2.0.dll+0x1FE8E
+0000005FF0D0  0002100467F9 (0000005FD320, 0000005FF0D0, 00007FFE0385, 000000000000) msys-2.0.dll+0x67F9
+0000005FF0D0  000210046832 (000000000000, 0000005FB7C8, 000000000000, 000210294756) msys-2.0.dll+0x6832
+0000005FF0D0  0002100C0E27 (000000000002, 000210312760, 000000000000, 000000000000) msys-2.0.dll+0x80E27
+0000005FF0D0  00021004844D (000210070B80, 000000000000, 000000000000, 000000000000) msys-2.0.dll+0x844D
+0000005FF0D0  000210070C3C (000000070000, 000000000000, 000000000000, 0000005FF140) msys-2.0.dll+0x30C3C
+0000005FF5C0  7FFC6C17147A (000000000000, 000000000000, 000000000004, 0000005FF1F0) ntdll.dll+0x12147A
+0000005FF5C0  7FFC6C06B2E3 (0000000005DE, 000000000000, 000000000000, 7FFC6C1CE288) ntdll.dll+0x1B2E3
+0000005FF5C0  7FFC6C068E1C (7FFC6C0CDA00, 7FFC00000000, 0000006AE9E0, 0000005FF5C6) ntdll.dll+0x18E1C
+0000005FF5C0  7FFC6C0CE8EA (0000006AC510, 0000006AC540, 7FFC6C2276F0, 7FFC6C1CE1F8) ntdll.dll+0x7E8EA
+0000005FF5C0  7FFC6C0CE916 (0000005FFAD0, 7FFC6C1F0878, 000000306000, 7FFC6C1F0D40) ntdll.dll+0x7E916
+000000000000  7FFC6C0D4AFB (000000000000, 000000000000, 000000306000, 000000000000) ntdll.dll+0x84AFB
+000000000000  7FFC6C0D2C18 (7FFC6C050000, 000000306000, 000000307000, 7FFC6C050000) ntdll.dll+0x82C18
+000000000000  7FFC6C0D2A02 (000000000000, 000000000000, 000000000000, 000000000000) ntdll.dll+0x82A02
+000000000000  7FFC6C12FF5E (000000000000, 000000000000, 000000000000, 000000000000) ntdll.dll+0xDFF5E
+End of stack trace
+Loaded modules:
+000100400000 sh.exe
+7FFC6C050000 ntdll.dll
+7FFC6AAA0000 KERNEL32.DLL
+7FFC69720000 KERNELBASE.dll
+7FFC6BB00000 USER32.dll
+7FFC691F0000 win32u.dll
+7FFC6B920000 GDI32.dll
+7FFC69BE0000 gdi32full.dll
+000210040000 msys-2.0.dll
+7FFC69B30000 msvcp_win.dll
+7FFC692B0000 ucrtbase.dll
+7FFC6BE00000 advapi32.dll
+7FFC6AF40000 msvcrt.dll
+7FFC6BCF0000 sechost.dll
+7FFC6B950000 RPCRT4.dll
+7FFC68760000 CRYPTBASE.DLL
+7FFC69660000 bcryptPrimitives.dll
+克隆耗时: 1.94s
+HEAD: e43d688 feat(d3): 任务6 T-014 无依据校验检查——否定性结论必须点名条目引用
+
+--- 步骤2 环境检查（release/README.md 第 2 步） ---
+exit=0 python: 3.14.7 | packaged by Anaconda, Inc. | (main, Aug 14 2026, 10:12:46) [MSC v.1942 64 bit (AMD64)]
+PYTHONPATH=src（已设置）
+
+--- 步骤3 --status（预期 sessions=0, samples=2） ---
+exit=0 sessions=0, samples=2
+环境搭建耗时（环境检查 + status）: 0.16s
+
+--- 步骤4 首次完整练习（--input samples/sample_01.apk） ---
+exit=0
+【引导提问】
+  1. 观察清单条目 com.example.synth.notes.MainActivity：它在清单里是怎么注册的？注册信息包含哪几项属性？
+  2. 该条目在清单中的注册方式，暗示它会被哪些来源调用？
+  3. 权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？
+请提交你的结论> 【校验报告】
+  判定: 结论正确
+  依据: com.example.synth.notes.MainActivity, android.permission.INTERNET
+  细节: 在 com.example.synth.notes.MainActivity 处的观察与参考标注一致。
+  提示: 可继续练习下一个样例。
+【学习建议】
+  - 可尝试更复杂的样例，如含多组件跳转与本地存储的 APK。
+【已归档】data\sessions\20261127-121534-9ad4bd.json
+首次练习耗时: 0.11s
+
+--- 步骤5 --history（恢复演练：应能看到上一步归档） ---
+exit=0 20261127-121534-9ad4bd.json
+
+--- 步骤6 中断演练：提交结论前结束输入（模拟 Ctrl+C / 关窗口） ---
+exit=0
+【引导提问】
+  1. 观察清单条目 com.example.synth.notes.MainActivity：它在清单里是怎么注册的？注册信息包含哪几项属性？
+  2. 该条目在清单中的注册方式，暗示它会被哪些来源调用？
+  3. 权限 android.permission.INTERNET 被声明后，可能用于访问哪类资源？
+请提交你的结论>
+--- 中断后 --history（前序归档应完好） ---
+exit=0 20261127-121534-9ad4bd.json
+中断后归档文件数: 1
+
+--- 步骤7 --reset 与 --status ---
+exit=0 已清除 1 份会话归档
+exit=0 sessions=0, samples=2
+data/reset.log 末行: 2026-11-27T12:15:34.883733+08:00
+
+--- 步骤8 自动化回归（可选） ---
+exit=0 Ran 42 tests in 0.091s /  / OK
+
+===== 耗时汇总 =====
+克隆耗时: 1.94s
+环境搭建（环境检查 + status）: 0.16s
+首次练习（引导→校验→建议→归档）: 0.11s
+环境搭建 + 首次练习（NF-03 判定口径）: 0.27s
+整段演练总耗时: 3.09s（0.05 分钟）
+status 结果: 演练前 [sessions=0, samples=2] / reset 后 [sessions=0, samples=2]
+结束时间: 2026-11-27T12:15:35+0800
