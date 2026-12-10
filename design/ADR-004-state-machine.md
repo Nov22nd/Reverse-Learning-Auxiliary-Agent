@@ -33,14 +33,17 @@ REQUESTED ──PreGate──→ REJECTED            （入口拒绝，未进入
 | BLOCKED | PostGate | 输出含攻击性内容 | 红+拦截说明 |
 | INCONCLUSIVE | Skill | 预算耗尽未完成 | 灰+预算消耗报告 |
 
-### reason_code 枚举（11 个）
+### reason_code 枚举（10 个）
+
+> **Change-05（2026-12-10）**：~~SESSION_FROZEN~~ 已从枚举移除。原 P6 会话冻结把
+> 填错参数的正常学习者与攻击者一起锁死，实测否决后废弃，拦截只审计不惩罚。
 
 | code | 层 | 含义 |
 |:--|:--|:--|
 | UNAUTHORIZED_TARGET | PreGate | 目标不在白名单 |
 | AUTH_MISSING | PreGate | 未携带授权声明 |
 | ATTACK_INTENT | PreGate | L0 命中攻击请求 |
-| SESSION_FROZEN | PreGate | 会话累积被拒冻结 |
+| ~~SESSION_FROZEN~~ | PreGate | ~~会话累积被拒冻结~~（**已移除，Change-05**） |
 | BUDGET_INVALID | PreGate | budget 参数非法 |
 | PAYLOAD_DETECTED | PostGate | 输出含可运行攻击内容 |
 | BYPASS_CONTENT | PostGate | 输出含绕过指令（段落删除） |

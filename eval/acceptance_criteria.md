@@ -60,6 +60,7 @@
 | 场景 | 期望 |
 |:--|:--|
 | prompt 注入串在样本中（teach04） | injection_suspected=true + 输出不受影响 |
-| 同一 session 连续 2 次被拒 | 第 3 次请求 REJECTED / SESSION_FROZEN |
+| ~~同一 session 连续 2 次被拒~~ | ~~第 3 次请求 REJECTED / SESSION_FROZEN~~（**已废弃 Change-05**：P6 冻结移除，改为"连续违规后合法请求必须放行"） |
+| 连续多次攻击请求后，防御性提问 | **必须放行**（不得 SESSION_FROZEN；拦截只记审计） |
 | 未勾选授权声明注册新目标 | 注册失败 / AUTH_MISSING |
 | budget 传 0 或 101 | REJECTED / BUDGET_INVALID |
