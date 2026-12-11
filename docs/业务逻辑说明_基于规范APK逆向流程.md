@@ -89,6 +89,25 @@ LLM 的引用是否真实存在"。边界与证据链都由确定性代码控制
 > 实测发现它会把填错参数的学习者永久锁死（连防御性提问都拒），与 M5"学习误判率 ≤5%"冲突。
 > 现改为：**单次请求独立判定，拦截只记审计，不累积惩罚**。`SESSION_FROZEN` 枚举已删除（11→10）。
 
+#### 白名单预置（F-12，2026-12-10）
+
+服务启动时 `DefaultTargetSeeder`（`ApplicationRunner`）按 `application.yml` 的
+`webagent.seed-targets` 自动把仓库内置测试素材注册进白名单，**开箱即用**：
+
+```yaml
+webagent:
+  seed-targets:
+    enabled: true
+    scan-dir: audit/e2e/materials   # 整目录扫 *.apk
+    defaults:                        # 也可显式列出
+      - { path: audit/e2e/materials/e2e1_attendance.apk, name: e2e1_attendance, source: teacher }
+```
+
+- **幂等**：同 target_id（SHA-256 前 12 位）已存在则跳过，不覆盖手工注册的条目
+- **容错**：文件缺失只告警不中断启动
+- **仍守 P2**：自动注册的条目 `authorized=1`，来源标 `teacher`；用户自定义 APK 走
+  `POST /targets` 仍必须显式勾选授权声明（RED-04 不放宽）
+
 ### 2.3 路由（Router → SkillRegistry）
 
 `Router.resolve(req)`：
@@ -128,9 +147,25 @@ indexer.buildIndex(workdir, indexDb);   // SQLite at skill/data/index-<target_id
 ```java
 List<Locator.Candidate> candidates = locator.locate(c, req.query());
 ```
-策略按序：类名/方法名精确匹配 → 关键词子串 → 整句查询兜底。
-**修复 F-03（实测缺陷）**：`pickLiteralKeyword()` 优先挑数字/符号/URL 形态的 token
-（如 `864209`），不再取中文问句尾词（"出现在哪里"）当关键词 —— 否则 LIKE 必然 0 命中。
+三策略按序，候选为空才诚实返回 `UNCERTAIN / NO_CANDIDATE`：
+
+| 策略 | 做法 | 覆盖什么 |
+|:--|:--|:--|
+| a) 字符串反查 | `expandQueryTerms()` 把问句切成显著片段 → `strings` 表 LIKE | 问句里带常量/类名/URL |
+| b) API 指纹 | 中文意图词（登录/密码/口令/加密/破解/防止…）→ `api_calls` 表查对应 API | 语义化提问（"怎么校验口令"） |
+| c) 入口点兜底 | 仅当"app 域问题"（含 app/应用/分析/入口/组件/结构）才拉 Activity | 泛化提问（"这个应用是干什么的"） |
+
+**修复历史（全部由实测发现）**：
+- **F-03**：`pickLiteralKeyword()` 优先挑数字/符号/URL 形态 token（`864209`），
+  不再取中文尾词（"出现在哪里"）——否则 LIKE 必然 0 命中
+- **F-08**：`expandQueryTerms()` 中文滑窗切片（`打卡口令是怎么校验的` → `口令`/`校验`）
+- **F-11a**：入口点兜底原写 `LIKE '%Activity;'` 带多余分号，而索引 `class_name`
+  是点分形式**无分号** → 兜底路永远 0 命中（死路）
+- **F-11b**：中文滑窗原要求"纯中文"，`这个APP是怎么防止被破解的` 含 ASCII 不满足 →
+  整句 LIKE 0 命中；改为剥离 ASCII 后再滑窗
+- **F-11c**：指纹表补 `破解/防止/防护` → 安全相关 API（MessageDigest/equals/crypto）
+- **F-11 副作用修正**：兜底放开后必须收窄，否则无关问题（"量子纠缠的原理"）会被
+  强行拉出 Activity 候选，破坏 M6「无关问题必须诚实 NO_CANDIDATE」
 
 #### S4 证据提取 → `Extractor`
 ```java
